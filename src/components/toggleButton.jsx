@@ -2,7 +2,6 @@
 import { Citrus, Leaf, Palette, Sparkles, ChevronLeft } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { motion } from "motion/react";
 
 const themeOptions = [
     {
@@ -65,13 +64,10 @@ const ToggleButton = () => {
     if (!mounted) return null;
 
     return (
-        <motion.div
-            animate={{
-                x: isOpen ? 0 : 112,
-                opacity: isOpen ? 1 : 0.95,
-            }}
-            transition={{ duration: 0.3 }}
-            className="fixed right-0 top-1/2 z-[70] -translate-y-1/2"
+        <div
+            className={`fixed right-0 top-1/2 z-[70] -translate-y-1/2 transition-transform duration-300 ${
+                isOpen ? "translate-x-0" : "translate-x-full"
+            }`}
         >
             <button
                 type="button"
@@ -88,6 +84,7 @@ const ToggleButton = () => {
             <div
                 className="flex items-center gap-1.5 rounded-l-2xl border border-r-0 border-white/40 bg-slate-950/90 p-2 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.65)] backdrop-blur-xl"
                 aria-label="Choose color theme"
+                inert={!isOpen}
             >
                 {themeOptions.map((option) => {
                     const Icon = option.icon;
@@ -115,7 +112,7 @@ const ToggleButton = () => {
                     );
                 })}
             </div>
-        </motion.div>
+        </div>
     );
 };
 export default ToggleButton;
