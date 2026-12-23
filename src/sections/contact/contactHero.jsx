@@ -27,7 +27,7 @@ export default function ContactHero() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.8, ease: "easeOut" }}
             >
-              <div className="relative mx-auto max-w-[720px] lg:scale-125">
+              <div className="relative mx-auto max-w-[720px]">
                 <svg
                   viewBox="0 0 1024 768"
                   role="img"

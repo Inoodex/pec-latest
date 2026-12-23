@@ -342,7 +342,7 @@ p {
 
 .contact-hero-title {
     font-size: clamp(26px, 2.5vw, 32px) !important;
-    white-space: nowrap;
+    white-space: normal;
 }
 
 .contact-hero-copy {
@@ -352,7 +352,6 @@ p {
 @media (max-width: 639px) {
     .contact-hero-title {
         font-size: 30px !important;
-        white-space: normal;
     }
 
     .contact-hero-copy {

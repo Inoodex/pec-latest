@@ -44,7 +44,7 @@ const ScholarshipSection = ({ scholarInfo }) => {
                     subtitleClassName="!px-5 !py-1.5 !text-[13px] !bg-brand-secondary"
                 />
                 <div
-                    className="mx-auto max-w-5xl text-left text-[15px] leading-5 text-slate-600 md:text-[16px] md:leading-6 prose max-w-none [&_p]:text-[15px] [&_p]:leading-5 md:[&_p]:text-[16px] md:[&_p]:leading-6 [&_p]:my-0"
+                    className="mx-auto w-full max-w-5xl text-left text-[15px] leading-5 text-slate-600 md:text-[16px] md:leading-6 prose [&_p]:text-[15px] [&_p]:leading-5 md:[&_p]:text-[16px] md:[&_p]:leading-6 [&_p]:my-0"
                     dangerouslySetInnerHTML={{
                         __html: section_description,
                     }}
