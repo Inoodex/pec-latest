@@ -521,4 +521,8 @@
 //     );
 // };
 
-// export default SingleCountry;
+import { notFound } from "next/navigation";
+
+export default function CountryPage() {
+    notFound();
+}

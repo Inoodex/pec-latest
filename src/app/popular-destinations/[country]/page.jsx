@@ -244,7 +244,14 @@ const StudyAbroadFrom = async ({ params }) => {
             <TuitionTable tuition={tuitionBlock} countryName={country?.name} />
             <Multipurpose data={settlementPath} />
             <DocumentsAndScholarships scholar={scholarBlock} />
-            <OverviewSummary overviewSummary={overviewSummary} />
+            <OverviewSummary
+                overviewSummary={overviewSummary}
+                imageOverride={
+                    countryId === "4"
+                        ? "/images/popular-destinations-london-travel.png"
+                        : undefined
+                }
+            />
             {/* <ServicesSection services={home.services} /> */}
             {/* <WhyChooseUs chooseUs={home.why_choose_us} /> */}
             {/* <WorkingProcess proccess={data.blocks[1]} /> */}

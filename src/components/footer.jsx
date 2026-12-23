@@ -84,6 +84,25 @@ const Footer = () => {
 
     return (
         <footer className="relative bg-foreground/95 md:py-20 md:pb-10 py-10 px-6 overflow-hidden border-t border-brand-accent/40">
+            <svg
+                aria-hidden="true"
+                className="pointer-events-none absolute left-0 top-0 h-24 w-full text-brand-accent"
+                viewBox="0 0 1440 96"
+                preserveAspectRatio="none"
+                fill="none"
+            >
+                <path
+                    d="M0 18C176 58 346 20 530 44C770 75 977 6 1440 18V0H0V18Z"
+                    fill="currentColor"
+                    fillOpacity="0.48"
+                />
+                <path
+                    d="M0 31C176 70 350 32 538 55C758 81 992 21 1440 31"
+                    stroke="currentColor"
+                    strokeOpacity="0.9"
+                    strokeWidth="3"
+                />
+            </svg>
             <div className="absolute bottom-0 left-1/2 -translate-x-1/2 w-150 h-75 bg-[#0b5d2e]/20 blur-[120px] rounded-full -z-10" />
 
             <div className="max-w-7xl mx-auto relative z-10">

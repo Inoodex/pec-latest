@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
-import Heading from "./heading";
 import {
     X,
     User,
@@ -338,21 +337,27 @@ const StaticPage = () => {
     };
 
     return (
-        <section className="bg-gray-50 py-4 md:py-8 px-4 sm:px-3 lg:px-4">
-            <div className="max-w-3xl mx-auto w-full text-gray-700 flex flex-col items-center text-center">
-                <Heading
-                    color={false}
-                    title={pageData.title}
-                    paragraph={pageData.description}
-                />
+        <section className="bg-white px-4 py-10 sm:px-6 md:py-12 lg:px-8">
+            <div className="mx-auto max-w-5xl">
+                <div className="relative overflow-hidden rounded-3xl border border-brand-primary/10 bg-[linear-gradient(135deg,#f8fbff_0%,#eef6f8_100%)] px-6 py-10 text-center shadow-[0_12px_36px_rgba(15,23,42,0.08)] sm:px-10 md:py-12">
+                    <div className="absolute -left-12 -top-16 size-40 rounded-full border border-brand-accent/15" />
+                    <div className="absolute -left-4 -top-8 size-24 rounded-full border border-brand-primary/10" />
 
-                <div className="mt-2 md:mt-4 w-full sm:w-auto">
-                    <button
-                        onClick={() => setIsModalOpen(true)}
-                        className="w-full sm:w-auto bg-slate-900 hover:bg-slate-800 text-white font-medium py-3 px-8 rounded-xl transition duration-200 shadow-md hover:shadow-lg text-sm md:text-base cursor-pointer"
-                    >
-                        Book Appointment
-                    </button>
+                    <div className="relative mx-auto max-w-2xl">
+                        <h2 className="text-2xl font-bold leading-tight text-brand-primary sm:text-3xl">
+                            {pageData.title}
+                        </h2>
+                        <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-gray-600 sm:text-base sm:leading-7">
+                            {pageData.description}
+                        </p>
+
+                        <button
+                            onClick={() => setIsModalOpen(true)}
+                            className="mt-7 inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-brand-primary px-7 text-sm font-bold text-white shadow-[0_8px_20px_rgba(15,23,42,0.20)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-accent hover:shadow-[0_12px_24px_rgba(15,23,42,0.24)] sm:w-auto sm:text-base cursor-pointer"
+                        >
+                            Book Appointment
+                        </button>
+                    </div>
                 </div>
             </div>
 

@@ -131,21 +131,29 @@ export default function ConsultBookingModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   const modalContent = (
-    <div className="fixed inset-0 z-99999 flex items-center justify-center p-4 bg-black/30 backdrop-blur-sm transition-opacity duration-300">
+    <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 bg-slate-950/55 backdrop-blur-md transition-opacity duration-300">
       <div
         className="absolute inset-0 cursor-pointer"
         onClick={handleClose}
       ></div>
 
-      <div className="relative w-full max-w-2xl bg-white text-gray-900 border border-gray-200 rounded-3xl overflow-hidden shadow-2xl z-10 transform scale-100 transition-all duration-300 max-h-[90vh] flex flex-col">
-        <div className="relative p-6 border-b border-brand-primary/20 bg-(--nav-background) text-white flex justify-between items-center shrink-0">
+      <div className="relative z-10 flex max-h-[92vh] w-full max-w-2xl scale-100 flex-col overflow-hidden rounded-[24px] border border-white/70 bg-white text-slate-900 shadow-[0_30px_90px_-30px_rgba(15,23,42,0.55)] transition-all duration-300">
+        <div className="relative flex shrink-0 items-center justify-between overflow-hidden border-b border-white/10 bg-brand-primary px-6 py-5 text-white sm:px-8">
+          <div
+            aria-hidden="true"
+            className="absolute -right-10 -top-16 h-36 w-36 rounded-full border-[24px] border-white/10"
+          />
           <div>
-            <span className="text-2xl font-bold text-white">PECEDU Global</span>
-            <h2 className="text-lg font-medium">Book Consultation</h2>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">
+              PECEDU Global
+            </p>
+            <h2 className="mt-1 text-2xl font-bold text-white">
+              Book Consultation
+            </h2>
           </div>
           <button
             onClick={handleClose}
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+            className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/10 text-white transition hover:rotate-90 hover:bg-white/20"
             aria-label="Close modal"
           >
             <X size={20} />
@@ -153,7 +161,7 @@ export default function ConsultBookingModal({ isOpen, onClose }) {
         </div>
 
         {/* Scrollable Content */}
-        <div className="overflow-y-scroll scroll-none p-6 md:p-8 flex-1 scrollbar-thin bg-white text-gray-900">
+        <div className="scroll-none flex-1 overflow-y-auto bg-[#f8fafc] p-5 text-slate-900 sm:p-7">
           {isSubmitted ? (
             <div className="flex flex-col items-center justify-center py-12 text-center">
               <div className="bg-emerald-50 p-4 rounded-full mb-6 animate-bounce">
@@ -177,61 +185,64 @@ export default function ConsultBookingModal({ isOpen, onClose }) {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div>
-                <h4 className="text-sm font-medium uppercase text-brand-primary mb-4">
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_28px_-22px_rgba(15,23,42,0.45)]">
+                <h4 className="mb-5 flex items-center gap-2 text-sm font-bold uppercase tracking-[0.12em] text-brand-primary">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-primary text-xs text-white">
+                    1
+                  </span>
                   Personal Details
                 </h4>
-                <div className="space-y-1">
-                  <label className="text-sm font-semibold text-gray-700 flex items-center gap-1">
+                <div className="space-y-2">
+                  <label className="flex items-center gap-1 text-sm font-semibold text-slate-700">
                     Full Name <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <User className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <User className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                     <input
                       type="text"
                       name="fullName"
                       value={formData.fullName}
                       onChange={handleChange}
                       placeholder="John"
-                      className="pl-9 pr-4 w-full py-2.5 outline-none border border-gray-300 bg-white rounded-xl focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 transition-all text-sm text-gray-900 placeholder:text-gray-400"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-primary focus:bg-white focus:ring-4 focus:ring-brand-primary/10"
                       required
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
-                  <div className="space-y-1">
-                    <label className="text-sm font-semibold text-gray-700 flex items-center gap-1">
+                <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-1 text-sm font-semibold text-slate-700">
                       Email Address <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
-                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <input
                         type="email"
                         name="email"
                         value={formData.email}
                         onChange={handleChange}
                         placeholder="john.doe@example.com"
-                        className="pl-9 pr-4 w-full py-2.5 outline-none border border-gray-300 bg-white rounded-xl focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 transition-all text-sm text-gray-900 placeholder:text-gray-400"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-primary focus:bg-white focus:ring-4 focus:ring-brand-primary/10"
                         required
                       />
                     </div>
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="text-sm font-semibold text-gray-700 flex items-center gap-1">
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-1 text-sm font-semibold text-slate-700">
                       Contact Number <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
-                      <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <Phone className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <input
                         type="tel"
                         name="phone"
                         value={formData.phone}
                         onChange={handleChange}
                         placeholder="+880 17XX XXXXXX"
-                        className="pl-9 pr-4 w-full py-2.5 outline-none border border-gray-300 bg-white rounded-xl focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 transition-all text-sm text-gray-900 placeholder:text-gray-400"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-primary focus:bg-white focus:ring-4 focus:ring-brand-primary/10"
                         required
                       />
                     </div>
@@ -239,42 +250,43 @@ export default function ConsultBookingModal({ isOpen, onClose }) {
                 </div>
               </div>
 
-              <hr className="border-gray-200" />
-
-              <div>
-                <h4 className="text-sm font-medium uppercase text-brand-primary mb-4">
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_10px_28px_-22px_rgba(15,23,42,0.45)]">
+                <h4 className="mb-5 flex items-center gap-2 text-sm font-bold uppercase tracking-[0.12em] text-brand-primary">
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-primary text-xs text-white">
+                    2
+                  </span>
                   Session Schedule
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-1 ">
-                    <label className="text-sm font-semibold text-gray-700 flex items-center gap-1">
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-1 text-sm font-semibold text-slate-700">
                       Preferred Date <span className="text-red-500">*</span>
                     </label>
                     <div className="relative">
-                      <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <Calendar className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <input
                         type="date"
                         name="preferredDate"
                         value={formData.preferredDate}
                         onChange={handleChange}
-                        className="pl-9 pr-4 w-full py-2.5 outline-none border border-gray-300 bg-white rounded-xl focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 transition-all text-sm text-gray-900"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-brand-primary focus:bg-white focus:ring-4 focus:ring-brand-primary/10"
                         required
                       />
                     </div>
                   </div>
-                  <div className="space-y-1">
-                    <label className="text-sm font-semibold text-gray-700 flex items-center gap-1">
+                  <div className="space-y-2">
+                    <label className="flex items-center gap-1 text-sm font-semibold text-slate-700">
                       Preferred Time Slot{" "}
                       <span className="text-red-500">*</span>
                     </label>
 
                     <div className="relative">
-                      <Clock className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                      <Clock className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <select
                         name="schedule_id"
                         value={formData.schedule_id}
                         onChange={handleChange}
-                        className="pl-9 pr-4 w-full py-2.5 outline-none border border-gray-300 bg-white rounded-xl focus:border-brand-primary focus:ring-2 focus:ring-brand-primary/20 transition-all text-sm text-gray-900"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition focus:border-brand-primary focus:bg-white focus:ring-4 focus:ring-brand-primary/10"
                         required
                       >
                         <option value="" disabled>
@@ -296,7 +308,7 @@ export default function ConsultBookingModal({ isOpen, onClose }) {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className={`w-full bg-brand-primary hover:bg-brand-accent text-white font-semibold py-4 rounded-xl shadow-lg transition-all duration-200 mt-6 uppercase tracking-wider flex justify-center items-center ${isSubmitting ? "opacity-70 cursor-not-allowed" : "cursor-pointer"}`}
+                className={`mt-1 flex w-full items-center justify-center rounded-xl bg-brand-primary py-3.5 text-sm font-bold uppercase tracking-[0.12em] text-white shadow-[0_14px_28px_-16px_rgba(15,23,42,0.65)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-accent hover:shadow-lg ${isSubmitting ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
               >
                 {isSubmitting ? "Submitting..." : "Submit Request"}
               </button>

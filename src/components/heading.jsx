@@ -8,6 +8,8 @@ const Heading = ({
     subtitle = "",
     paragraph = "",
     color = true,
+    titleClassName = "",
+    subtitleClassName = "",
 }) => {
     return (
         <motion.div
@@ -21,7 +23,7 @@ const Heading = ({
                     variants={cardVariants}
                     initial="hidden"
                     whileInView="visible"
-                    className={`${color ? "text-brand-contrast bg-brand-primary" : "text-brand-primary"} uppercase bg-black/10 w-fit mx-auto px-4 py-2 rounded-full tracking-widest text-sm font-bold`}
+                    className={`${color ? "text-brand-contrast bg-brand-primary" : "text-brand-primary"} uppercase bg-black/10 w-fit mx-auto px-4 py-2 rounded-full tracking-widest text-sm font-bold ${subtitleClassName}`}
                 >
                     {subtitle}
                 </motion.p>
@@ -31,7 +33,7 @@ const Heading = ({
                     variants={cardVariants}
                     initial="hidden"
                     whileInView="visible"
-                    className={`md:text-5xl ${color ? "text-white" : "text-brand-primary"} text-center text-4xl w-full lg:w-200 mx-auto font-semibold md:leading-15 leading-12 my-5`}
+                    className={`md:text-5xl ${color ? "text-white" : "text-brand-primary"} text-center text-4xl w-full lg:w-200 mx-auto font-semibold md:leading-15 leading-12 my-5 ${titleClassName}`}
                 >
                     {title}{" "}
                     {highlight && (

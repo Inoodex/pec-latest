@@ -1,26 +1,141 @@
 "use client";
 import React, { useState, useEffect, useMemo } from "react";
 import {
-    User,
-    Mail,
-    Phone,
-    GraduationCap,
-    School,
-    BookOpen,
-    Globe,
-    Calendar,
-    Clock,
     X,
     CheckCircle,
     Loader2,
+    RefreshCw,
 } from "lucide-react";
-import Heading from "@/components/heading";
 import Image from "next/image";
 import { getCountriesData } from "@/apis/getCountriesData";
 import { getUniversitiesData } from "@/apis/getUniversities";
 import { getCoursesData } from "@/apis/getCoursesData";
 import { postInqueriesData } from "@/apis/postInqueriesData";
 import { bookConsultation, getSlotByDate } from "@/apis/consultBookingApi";
+import ConsultBookingModal from "@/components/consultBookingModal";
+
+const religionOptions = [
+    "Buddhism",
+    "Christianity",
+    "Hinduism",
+    "Islam",
+    "Jainism",
+    "Judaism",
+    "Sikhism",
+    "Others",
+];
+const maritalStatusOptions = ["Married", "Single", "Divorced", "Widowed", "Separated"];
+const educationLevelOptions = [
+    "Secondary",
+    "Higher Secondary",
+    "Diploma",
+    "Bachelor/Honors",
+    "Masters",
+    "PGD",
+];
+const examTitlesByLevel = {
+    Secondary: ["SSC", "O Level", "Dakhil"],
+    "Higher Secondary": ["HSC", "A Level", "Alim"],
+    Diploma: ["Diploma"],
+    "Bachelor/Honors": ["Bachelor/Honors"],
+    Masters: ["Masters"],
+    PGD: ["PGD"],
+};
+const concentrationOptions = ["Business Study", "Science", "Humanities", "Arts"];
+const educationBoards = [
+    "Dhaka",
+    "Rajshahi",
+    "Cumilla",
+    "Jashore",
+    "Chattogram",
+    "Barishal",
+    "Sylhet",
+    "Madrasah",
+    "Technical",
+    "Dinajpur",
+];
+const createEducationEntry = () => ({
+    level: "",
+    examTitle: "",
+    result: "",
+    concentration: "",
+    duration: "",
+    passingYear: "",
+    board: "",
+    instituteName: "",
+});
+const createCaptchaCode = () => {
+    const characters = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    return Array.from(
+        { length: 6 },
+        () => characters[Math.floor(Math.random() * characters.length)],
+    ).join("");
+};
+const districtOptions = [
+    "Bagerhat",
+    "Bandarban",
+    "Barguna",
+    "Barishal",
+    "Bhola",
+    "Bogura",
+    "Brahmanbaria",
+    "Chandpur",
+    "Chattogram",
+    "Chuadanga",
+    "Cox's Bazar",
+    "Cumilla",
+    "Dhaka",
+    "Dinajpur",
+    "Faridpur",
+    "Feni",
+    "Gaibandha",
+    "Gazipur",
+    "Gopalganj",
+    "Habiganj",
+    "Jamalpur",
+    "Jashore",
+    "Jhalokati",
+    "Jhenaidah",
+    "Joypurhat",
+    "Khagrachhari",
+    "Khulna",
+    "Kishoreganj",
+    "Kurigram",
+    "Kushtia",
+    "Lakshmipur",
+    "Lalmonirhat",
+    "Madaripur",
+    "Magura",
+    "Manikganj",
+    "Meherpur",
+    "Moulvibazar",
+    "Munshiganj",
+    "Mymensingh",
+    "Naogaon",
+    "Narail",
+    "Narayanganj",
+    "Narsingdi",
+    "Natore",
+    "Netrokona",
+    "Nilphamari",
+    "Noakhali",
+    "Pabna",
+    "Panchagarh",
+    "Patuakhali",
+    "Pirojpur",
+    "Rajbari",
+    "Rajshahi",
+    "Rangamati",
+    "Rangpur",
+    "Satkhira",
+    "Shariatpur",
+    "Sherpur",
+    "Sirajganj",
+    "Sunamganj",
+    "Sylhet",
+    "Tangail",
+    "Thakurgaon",
+];
 
 const ApplicationForm = () => {
     const [formData, setFormData] = useState({
@@ -28,8 +143,22 @@ const ApplicationForm = () => {
         last_name: "",
         email: "",
         phone: "",
+        marital_status: "",
+        religion: "",
+        date_of_birth: "",
+        district: "",
+        address: "",
+        any_refusal: "No",
+        how_did_you_know: "",
+        know_about_details: "",
         english_proficiency: "NO",
         proficiency_score: "",
+        test_date: "",
+        probable_test_date: "",
+        listening_score: "",
+        reading_score: "",
+        writing_score: "",
+        speaking_score: "",
         last_qualification: "MBA or Masters",
         last_result: "",
         preferred_university: "",
@@ -41,6 +170,12 @@ const ApplicationForm = () => {
     const [countries, setCountries] = useState([]);
     const [universities, setUniversities] = useState([]);
     const [courses, setCourses] = useState([]);
+    const [currentStep, setCurrentStep] = useState(1);
+    const [educationEntries, setEducationEntries] = useState([createEducationEntry()]);
+    const [profilePhoto, setProfilePhoto] = useState(null);
+    const [captchaCode, setCaptchaCode] = useState("");
+    const [captchaEntry, setCaptchaEntry] = useState("");
+    const [captchaError, setCaptchaError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [toast, setToast] = useState(null);
 
@@ -51,12 +186,46 @@ const ApplicationForm = () => {
 
     // Booking Modal States
     const [showBookingModal, setShowBookingModal] = useState(false);
+    const [isConsultationModalOpen, setIsConsultationModalOpen] = useState(false);
     const [bookingStep, setBookingStep] = useState('booking');
     const [bookingData, setBookingData] = useState({
         preferredDate: "",
         preferredTime: "",
         schedule_id: "",
     });
+
+    const handleEducationChange = (index, field, value) => {
+        setEducationEntries((entries) =>
+            entries.map((entry, entryIndex) =>
+                entryIndex === index
+                    ? {
+                          ...entry,
+                          [field]: value,
+                          ...(field === "level" ? { examTitle: "" } : {}),
+                      }
+                    : entry,
+            ),
+        );
+    };
+
+    const handleNextStep = () => {
+        const form = document.getElementById("application-form");
+        if (form && !form.reportValidity()) return;
+        if (currentStep === 3) {
+            setCaptchaCode(createCaptchaCode());
+            setCaptchaEntry("");
+            setCaptchaError("");
+        }
+        setCurrentStep((step) => Math.min(step + 1, 4));
+        form?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+
+    const handlePreviousStep = () => {
+        setCurrentStep((step) => Math.max(step - 1, 1));
+        document
+            .getElementById("application-form")
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
 
     // 1. Dynamic Cascading: Filter universities based on selected country
     const filteredUniversities = useMemo(() => {
@@ -314,6 +483,13 @@ const ApplicationForm = () => {
     // Handle main form submission - Opens booking modal
     const handleFormSubmit = async (e) => {
         e.preventDefault();
+
+        if (!captchaCode || captchaEntry.trim().toUpperCase() !== captchaCode) {
+            setCaptchaError("Please enter the verification code correctly.");
+            return;
+        }
+
+        setCaptchaError("");
         
         if (!formData.first_name || !formData.email || !formData.phone) {
             setToast({
@@ -367,10 +543,26 @@ const ApplicationForm = () => {
                 phone: formData.phone,
                 type: "university_apply",
                 additional_info: {
+                    marital_status: formData.marital_status,
+                    religion: formData.religion,
+                    date_of_birth: formData.date_of_birth,
+                    district: formData.district,
+                    address: formData.address,
+                    any_refusal: formData.any_refusal,
+                    how_did_you_know: formData.how_did_you_know,
+                    know_about_details: formData.know_about_details,
                     ielts_proficiency: formData.english_proficiency,
                     ielts_score: formData.proficiency_score,
-                    last_education: formData.last_qualification,
-                    cgpa: formData.last_result,
+                    english_test_date: formData.test_date,
+                    probable_test_date: formData.probable_test_date,
+                    listening_score: formData.listening_score,
+                    reading_score: formData.reading_score,
+                    writing_score: formData.writing_score,
+                    speaking_score: formData.speaking_score,
+                    last_education:
+                        educationEntries[0]?.level || formData.last_qualification,
+                    cgpa: educationEntries[0]?.result || formData.last_result,
+                    education_history: educationEntries,
                     preferred_country: formData.preferred_country,
                     preferred_university: formData.preferred_university,
                     preferred_course: formData.preferred_course,
@@ -423,8 +615,22 @@ const ApplicationForm = () => {
                         last_name: "",
                         email: "",
                         phone: "",
+                        marital_status: "",
+                        religion: "",
+                        date_of_birth: "",
+                        district: "",
+                        address: "",
+                        any_refusal: "No",
+                        how_did_you_know: "",
+                        know_about_details: "",
                         english_proficiency: "NO",
                         proficiency_score: "",
+                        test_date: "",
+                        probable_test_date: "",
+                        listening_score: "",
+                        reading_score: "",
+                        writing_score: "",
+                        speaking_score: "",
                         last_qualification: "MBA or Masters",
                         last_result: "",
                         preferred_university: "",
@@ -433,6 +639,9 @@ const ApplicationForm = () => {
                         preferred_date: "",
                         preferred_time: "",
                     });
+                    setEducationEntries([createEducationEntry()]);
+                    setProfilePhoto(null);
+                    setCurrentStep(1);
                     setAvailableSlots([]);
                     setSelectedSlotId("");
                 }, 2000);
@@ -465,8 +674,22 @@ const ApplicationForm = () => {
                 last_name: "",
                 email: "",
                 phone: "",
+                marital_status: "",
+                religion: "",
+                date_of_birth: "",
+                district: "",
+                address: "",
+                any_refusal: "No",
+                how_did_you_know: "",
+                know_about_details: "",
                 english_proficiency: "NO",
                 proficiency_score: "",
+                test_date: "",
+                probable_test_date: "",
+                listening_score: "",
+                reading_score: "",
+                writing_score: "",
+                speaking_score: "",
                 last_qualification: "MBA or Masters",
                 last_result: "",
                 preferred_university: "",
@@ -475,6 +698,9 @@ const ApplicationForm = () => {
                 preferred_date: "",
                 preferred_time: "",
             });
+            setEducationEntries([createEducationEntry()]);
+            setProfilePhoto(null);
+            setCurrentStep(1);
             setAvailableSlots([]);
             setSelectedSlotId("");
             setBookingStep('booking');
@@ -482,34 +708,164 @@ const ApplicationForm = () => {
     };
 
     return (
-        <div className="bg-gray-100 p-4 md:py-20 md:pt-40 pt-30 py-10 relative">
-            <Heading
-                title="Consult with Our"
-                highlight="Expert!"
-                color={false}
-                paragraph="Book your FREE online consultation with our expert team today! Just share your details to get started all from the comfort of your home."
-            />
-            <div className="flex flex-col lg:flex-row justify-center items-center max-w-7xl mx-auto border border-slate-300 p-3 bg-white rounded-4xl">
-                <div className="w-full lg:w-6/12">
+        <div className="relative overflow-hidden bg-[#edf2fb] px-4 py-14 md:px-8 md:py-20">
+            <div className="pointer-events-none absolute -left-24 top-20 h-72 w-72 rounded-full bg-brand-primary/5 blur-3xl" />
+            <div className="pointer-events-none absolute -right-20 bottom-10 h-96 w-96 rounded-full bg-brand-accent/5 blur-3xl" />
+
+            <section
+                aria-label="Free profile evaluation"
+                className="relative -mx-4 mb-8 overflow-hidden bg-[#081c38] md:-mx-8"
+            >
+                <div className="relative mx-auto grid min-h-[500px] max-w-7xl items-center gap-8 px-5 py-12 md:px-8 md:py-16 lg:grid-cols-[1fr_1fr] lg:px-10 lg:py-20">
+                    <div className="relative z-10 text-center lg:text-left">
+                        <p className="mb-4 text-sm font-bold uppercase tracking-[0.22em] text-white/70">
+                            Free profile evaluation
+                        </p>
+                        <h1 className="text-3xl font-bold leading-tight text-white md:text-5xl lg:text-[52px]">
+                            Get a free profile evaluation for a study abroad journey today!
+                        </h1>
+                        <p className="mx-auto mt-5 max-w-xl text-base leading-7 text-white/80 md:text-lg lg:mx-0">
+                            Fill out the following form to apply for study abroad
+                            scholarships. Applications are accepted based on merit.
+                        </p>
+                    </div>
+
+                    <div className="profile-illustration-motion relative mx-auto w-full max-w-[620px] lg:max-w-none">
+                        <Image
+                            src="/images/profile-evaluation-illustration.png"
+                            alt="Student completing a free study abroad profile evaluation"
+                            width={1000}
+                            height={1000}
+                            priority
+                            sizes="(max-width: 1024px) 100vw, 50vw"
+                            className="h-auto w-full object-contain"
+                        />
+                        <div
+                            aria-hidden="true"
+                            className="pointer-events-none absolute bottom-[35%] left-[18%] z-10 h-20 w-12"
+                        >
+                            <span className="tea-steam tea-steam-one" />
+                            <span className="tea-steam tea-steam-two" />
+                            <span className="tea-steam tea-steam-three" />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <style jsx>{`
+                .profile-illustration-motion {
+                    animation: profile-card-float 4.8s ease-in-out infinite;
+                    transform-origin: center;
+                }
+                @keyframes profile-card-float {
+                    0%,
+                    100% {
+                        transform: translateY(0) rotate(0deg);
+                    }
+                    50% {
+                        transform: translateY(-10px) rotate(0.35deg);
+                    }
+                }
+                .tea-steam {
+                    position: absolute;
+                    bottom: 0;
+                    width: 5px;
+                    height: 34px;
+                    border-left: 3px solid rgba(255, 255, 255, 0.88);
+                    border-radius: 50%;
+                    opacity: 0;
+                    filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.55));
+                    animation: tea-steam-rise 2.4s ease-in-out infinite;
+                }
+                .tea-steam-one {
+                    left: 10px;
+                    animation-delay: 0s;
+                }
+                .tea-steam-two {
+                    left: 22px;
+                    animation-delay: 0.8s;
+                }
+                .tea-steam-three {
+                    left: 34px;
+                    animation-delay: 1.6s;
+                }
+                @keyframes tea-steam-rise {
+                    0% {
+                        opacity: 0;
+                        transform: translateY(12px) translateX(0) scale(0.8);
+                    }
+                    35% {
+                        opacity: 0.8;
+                    }
+                    100% {
+                        opacity: 0;
+                        transform: translateY(-42px) translateX(8px) scale(1.25);
+                    }
+                }
+                @media (prefers-reduced-motion: reduce) {
+                    .profile-illustration-motion,
+                    .tea-steam {
+                        animation: none;
+                    }
+                }
+            `}</style>
+
+            <div className="relative mx-auto grid max-w-7xl overflow-hidden rounded-[28px] border border-white/80 bg-white shadow-[0_24px_70px_rgba(37,52,94,0.12)] lg:grid-cols-[0.8fr_1.2fr]">
+                <div className="relative min-h-[360px] overflow-hidden rounded-2xl bg-[#174b80] lg:min-h-full">
                     <Image
-                        src={"/images/contact-image.webp"}
-                        alt="contact image"
-                        height={1000}
-                        className="w-full h-full rounded-3xl"
-                        width={1000}
+                        src="/images/apply-form-country-choice.png"
+                        alt="Students completing a study abroad application"
+                        fill
+                        priority
+                        sizes="(max-width: 1024px) 100vw, 38vw"
+                        className="rounded-2xl object-contain"
                     />
                 </div>
-                <div className="w-full lg:w-6/12 mt-5 lg:mt-0 bg-white rounded-r-3xl overflow-hidden">
-                    <div className="px-2 md:p-10">
-                        <form className="space-y-6" onSubmit={handleFormSubmit}>
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                <div className="bg-white">
+                    <div className="border-b border-slate-100 px-5 py-4 md:px-8">
+                        <div className="mb-4 flex items-center justify-between">
+                            <div>
+                                <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-primary/60">Registration</p>
+                                <h2 className="mt-1 text-xl font-bold text-[#25345e] md:text-2xl">Submit your application</h2>
+                            </div>
+                        </div>
+                        <div className="relative grid grid-cols-4">
+                            <div aria-hidden="true" className="absolute left-[12.5%] right-[12.5%] top-3.5 h-0.5 bg-brand-muted">
+                                <div
+                                    className="h-full rounded-full bg-brand-primary transition-all duration-300"
+                                    style={{ width: `${((currentStep - 1) / 3) * 100}%` }}
+                                />
+                            </div>
+                            {[1, 2, 3, 4].map((step) => (
+                                <div key={step} className="relative z-10 flex flex-col items-center gap-1">
+                                    <div className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold transition-colors ${step <= currentStep ? "bg-brand-primary text-brand-contrast" : "bg-brand-secondary text-brand-primary"}`}>
+                                        {step}
+                                    </div>
+                                    <span className={`text-xs font-bold ${step === currentStep ? "text-brand-primary" : "text-foreground"}`}>
+                                        Step {step}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+
+                    <div className="px-5 py-4 md:px-8 md:py-5">
+                        <form
+                            id="application-form"
+                            className="space-y-3 font-sans font-normal [&_button]:font-normal [&_input]:cursor-pointer [&_input]:font-normal [&_label]:font-normal [&_option]:font-normal [&_select]:cursor-pointer [&_select]:font-normal [&_textarea]:font-normal"
+                            onSubmit={handleFormSubmit}
+                        >
+                            {currentStep === 1 && (
+                                <>
+                            <h3 className="text-lg font-bold text-[#25345e]">General Information</h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div className="space-y-2">
                                     <label className="text-lg font-semibold text-black flex items-center gap-2">
                                         First Name{" "}
                                         <span className="text-red-500">*</span>
                                     </label>
                                     <div className="relative">
-                                        <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 w-5 h-5" />
                                         <input
                                             type="text"
                                             placeholder="First Name"
@@ -520,7 +876,7 @@ const ApplicationForm = () => {
                                                     first_name: e.target.value,
                                                 })
                                             }
-                                            className="px-4 pl-10 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
+                                            className="px-4 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
                                             required
                                         />
                                     </div>
@@ -531,7 +887,6 @@ const ApplicationForm = () => {
                                         Last Name
                                     </label>
                                     <div className="relative">
-                                        <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 w-5 h-5" />
                                         <input
                                             type="text"
                                             placeholder="Last Name"
@@ -542,21 +897,20 @@ const ApplicationForm = () => {
                                                     last_name: e.target.value,
                                                 })
                                             }
-                                            className="px-4 pl-10 h-12 w-full outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
+                                            className="px-4 h-12 w-full outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
                                             required
                                         />
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div className="space-y-2">
                                     <label className="text-lg font-semibold text-black flex items-center gap-2">
                                         Email{" "}
                                         <span className="text-red-500">*</span>
                                     </label>
                                     <div className="relative">
-                                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 w-5 h-5" />
                                         <input
                                             type="email"
                                             placeholder="Email Address"
@@ -567,7 +921,7 @@ const ApplicationForm = () => {
                                                     email: e.target.value,
                                                 })
                                             }
-                                            className="px-4 w-full pl-10 h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
+                                            className="px-4 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
                                             required
                                         />
                                     </div>
@@ -579,7 +933,6 @@ const ApplicationForm = () => {
                                         <span className="text-red-500">*</span>
                                     </label>
                                     <div className="relative">
-                                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 w-5 h-5" />
                                         <input
                                             type="tel"
                                             placeholder="Mobile Number"
@@ -590,19 +943,224 @@ const ApplicationForm = () => {
                                                     phone: e.target.value,
                                                 })
                                             }
-                                            className="px-4 pl-10 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
+                                            className="px-4 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
                                             required
                                         />
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                <div className="space-y-1.5">
+                                    <label htmlFor="marital-status" className="text-lg font-semibold text-black">
+                                        Marital Status
+                                    </label>
+                                    <select
+                                        id="marital-status"
+                                        value={formData.marital_status}
+                                        onChange={(e) =>
+                                            setFormData({ ...formData, marital_status: e.target.value })
+                                        }
+                                        className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
+                                    >
+                                        <option value="">-- Choose --</option>
+                                        {maritalStatusOptions.map((status) => (
+                                            <option key={status} value={status}>{status}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label htmlFor="date-of-birth" className="text-lg font-semibold text-black">
+                                        Date of Birth
+                                    </label>
+                                    <input
+                                        id="date-of-birth"
+                                        type="date"
+                                        value={formData.date_of_birth}
+                                        onChange={(e) =>
+                                            setFormData({ ...formData, date_of_birth: e.target.value })
+                                        }
+                                        max={new Date().toISOString().split("T")[0]}
+                                        className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                <div className="space-y-1.5">
+                                    <label htmlFor="religion" className="text-lg font-semibold text-black">
+                                        Religion
+                                    </label>
+                                    <select
+                                        id="religion"
+                                        name="religion"
+                                        value={formData.religion}
+                                        onChange={(e) =>
+                                            setFormData({
+                                                ...formData,
+                                                religion: e.target.value,
+                                            })
+                                        }
+                                        className="px-4 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg cursor-pointer transition-shadow focus:ring-2 focus:ring-brand-primary/50"
+                                    >
+                                        <option value="">Select One</option>
+                                        {religionOptions.map((religion) => (
+                                            <option key={religion} value={religion}>
+                                                {religion}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label htmlFor="district" className="text-lg font-semibold text-black">
+                                        District
+                                    </label>
+                                    <select
+                                        id="district"
+                                        name="district"
+                                        value={formData.district}
+                                        onChange={(e) =>
+                                            setFormData({
+                                                ...formData,
+                                                district: e.target.value,
+                                            })
+                                        }
+                                        className="px-4 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg cursor-pointer transition-shadow focus:ring-2 focus:ring-brand-primary/50"
+                                    >
+                                        <option value="">-- Choose --</option>
+                                        {districtOptions.map((district) => (
+                                            <option key={district} value={district}>
+                                                {district}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label htmlFor="address" className="text-lg font-semibold text-black">
+                                        Address
+                                    </label>
+                                    <div className="relative">
+                                        <input
+                                            id="address"
+                                            name="address"
+                                            type="text"
+                                            placeholder="City, State"
+                                            value={formData.address}
+                                            onChange={(e) =>
+                                                setFormData({
+                                                    ...formData,
+                                                    address: e.target.value,
+                                                })
+                                            }
+                                            className="px-4 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg transition-shadow focus:ring-2 focus:ring-brand-primary/50"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label htmlFor="preferred-country" className="text-lg font-semibold text-black">
+                                        Preferred Country
+                                    </label>
+                                    <div className="relative">
+                                        <select
+                                            id="preferred-country"
+                                            value={formData.preferred_country}
+                                            onChange={(e) => {
+                                                setFormData({
+                                                    ...formData,
+                                                    preferred_country: e.target.value,
+                                                    preferred_university: "",
+                                                    preferred_course: "",
+                                                });
+                                            }}
+                                            className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
+                                            required
+                                        >
+                                            <option value="">-- Choose --</option>
+                                            <option value="help_me">Help Me To Decide</option>
+                                            {countries.map((country) => (
+                                                <option key={country.id || country.name} value={country.name}>
+                                                    {country.name}
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label htmlFor="any-refusal" className="text-lg font-semibold text-black">
+                                        Any Refusal
+                                    </label>
+                                    <div className="relative">
+                                        <select
+                                            id="any-refusal"
+                                            name="any_refusal"
+                                            value={formData.any_refusal}
+                                            onChange={(e) =>
+                                                setFormData({
+                                                    ...formData,
+                                                    any_refusal: e.target.value,
+                                                })
+                                            }
+                                            className="px-4 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg cursor-pointer transition-shadow focus:ring-2 focus:ring-brand-primary/50"
+                                        >
+                                            <option value="No">No</option>
+                                            <option value="Yes">Yes</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div className="space-y-1.5">
+                                    <label htmlFor="how-did-you-know" className="text-lg font-semibold text-black">
+                                        How did you know about us?
+                                    </label>
+                                    <select
+                                        id="how-did-you-know"
+                                        value={formData.how_did_you_know}
+                                        onChange={(e) =>
+                                            setFormData({ ...formData, how_did_you_know: e.target.value })
+                                        }
+                                        className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
+                                    >
+                                        <option value="">-- Choose --</option>
+                                        {["Facebook", "Newspaper", "Friend", "Instagram", "Email", "Education Event"].map((source) => (
+                                            <option key={source} value={source}>{source}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="space-y-1.5 md:col-span-2">
+                                    <label htmlFor="know-about-details" className="text-lg font-semibold text-black">
+                                        Know About Details
+                                    </label>
+                                    <div className="relative">
+                                        <input
+                                            id="know-about-details"
+                                            name="know_about_details"
+                                            type="text"
+                                            placeholder="Know About Details"
+                                            value={formData.know_about_details}
+                                            onChange={(e) =>
+                                                setFormData({
+                                                    ...formData,
+                                                    know_about_details: e.target.value,
+                                                })
+                                            }
+                                            className="px-4 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg transition-shadow focus:ring-2 focus:ring-brand-primary/50"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                                </>
+                            )}
+                            {currentStep === 2 && (
+                                <>
+                            <h3 className="text-lg font-bold text-[#25345e]">English Language Test</h3>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div className="flex flex-col justify-between gap-2">
-                                    <p className="text-lg font-semibold text-black">
-                                        Do you have IELTS or any English
-                                        proficiency?
-                                    </p>
+                                    <label htmlFor="proficiency" className="text-lg font-semibold text-black">
+                                        English language
+                                    </label>
                                     <div className="flex gap-6">
                                         <select
                                             name="proficiency"
@@ -620,9 +1178,11 @@ const ApplicationForm = () => {
                                             <option value="" disabled>
                                                 Select Proficiency
                                             </option>
+                                            <option value="NO">No English test yet</option>
                                             <option value="IELTS">IELTS</option>
                                             <option value="PTE">PTE</option>
                                             <option value="TOEFL">TOEFL</option>
+                                            <option value="GRE">GRE</option>
                                             <option value="WAEC">WAEC</option>
                                             <option value="NECO">NECO</option>
                                             <option value="Duolingo">
@@ -641,7 +1201,6 @@ const ApplicationForm = () => {
                                         English proficiency score?
                                     </p>
                                     <div className="relative">
-                                        <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 w-5 h-5 z-10" />
                                         <input
                                             type="text"
                                             placeholder="Score"
@@ -653,115 +1212,161 @@ const ApplicationForm = () => {
                                                         e.target.value,
                                                 })
                                             }
-                                            className="px-4 pl-10 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
+                                            className="px-4 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
                                         />
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="flex flex-col justify-between gap-2">
-                                    <label className="text-lg font-semibold text-black">
-                                        Last educational qualification:
-                                    </label>
-                                    <div className="relative">
-                                        <GraduationCap className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 w-5 h-5 z-10" />
-                                        <select
-                                            value={formData.last_qualification}
-                                            onChange={(e) =>
-                                                setFormData({
-                                                    ...formData,
-                                                    last_qualification:
-                                                        e.target.value,
-                                                })
-                                            }
-                                            className="px-4 pl-10 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg appearance-none cursor-pointer"
-                                        >
-                                            <option value="MBA or Masters">
-                                                MBA or Masters
-                                            </option>
-                                            <option value="Bachelors">
-                                                Bachelors
-                                            </option>
-                                            <option value="Diploma">
-                                                Diploma
-                                            </option>
-                                            <option value="Vocational">
-                                                Vocational
-                                            </option>
-                                            <option value="HSC">HSC</option>
-                                            <option value="SSC">SSC</option>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <div className="flex flex-col justify-between gap-2">
-                                    <label className="text-lg font-semibold text-black">
-                                        Last academic result:
-                                    </label>
-                                    <div className="relative">
-                                        <School className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 w-5 h-5 z-10" />
+                            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                {[
+                                    ["test_date", "Test date", "date"],
+                                    ["probable_test_date", "Date in Problem (If not then)", "date"],
+                                    ["listening_score", "Listening", "text"],
+                                    ["reading_score", "Reading", "text"],
+                                    ["writing_score", "Writing", "text"],
+                                    ["speaking_score", "Speaking", "text"],
+                                ].map(([field, label, type]) => (
+                                    <div key={field} className="space-y-1.5">
+                                        <label htmlFor={field} className="text-lg font-semibold text-black">
+                                            {label}
+                                        </label>
                                         <input
-                                            type="text"
-                                            placeholder="GPA / CGPA"
-                                            value={formData.last_result}
+                                            id={field}
+                                            type={type}
+                                            value={formData[field]}
                                             onChange={(e) =>
-                                                setFormData({
-                                                    ...formData,
-                                                    last_result: e.target.value,
-                                                })
+                                                setFormData({ ...formData, [field]: e.target.value })
                                             }
-                                            className="px-4 pl-10 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
+                                            className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
                                         />
                                     </div>
-                                </div>
+                                ))}
+                            </div>
+                                </>
+                            )}
+                            {currentStep === 3 && (
+                                <>
+                            <h3 className="text-lg font-bold text-[#25345e]">Academic Qualification</h3>
+                            <div className="space-y-5">
+                                {educationEntries.map((entry, index) => (
+                                    <section key={index} className="rounded-xl border border-slate-200 p-3 md:p-4">
+                                        <h4 className="mb-3 font-semibold text-[#25345e]">
+                                            Academic {String(index + 1).padStart(2, "0")}
+                                        </h4>
+                                        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                            <div className="space-y-1.5">
+                                                <label className="text-sm font-semibold text-black">Level of Education</label>
+                                                <select
+                                                    value={entry.level}
+                                                    onChange={(e) => handleEducationChange(index, "level", e.target.value)}
+                                                    className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
+                                                >
+                                                    <option value="">-- Choose --</option>
+                                                    {educationLevelOptions.map((level) => (
+                                                        <option key={level} value={level}>{level}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-sm font-semibold text-black">Exam/Degree Title</label>
+                                                <select
+                                                    value={entry.examTitle}
+                                                    onChange={(e) => handleEducationChange(index, "examTitle", e.target.value)}
+                                                    disabled={!entry.level}
+                                                    className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50 disabled:opacity-60"
+                                                >
+                                                    <option value="">-- Choose --</option>
+                                                    {(examTitlesByLevel[entry.level] || []).map((title) => (
+                                                        <option key={title} value={title}>{title}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-sm font-semibold text-black">Result</label>
+                                                <input
+                                                    type="text"
+                                                    value={entry.result}
+                                                    onChange={(e) => handleEducationChange(index, "result", e.target.value)}
+                                                    placeholder="e.g. 4.5 out of 5 / First Division"
+                                                    className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-sm font-semibold text-black">Concentration/Major/Group</label>
+                                                <select
+                                                    value={entry.concentration}
+                                                    onChange={(e) => handleEducationChange(index, "concentration", e.target.value)}
+                                                    className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
+                                                >
+                                                    <option value="">-- Select --</option>
+                                                    {concentrationOptions.map((option) => (
+                                                        <option key={option} value={option}>{option}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-sm font-semibold text-black">Duration (Years)</label>
+                                                <input
+                                                    type="number"
+                                                    min="0"
+                                                    step="0.5"
+                                                    value={entry.duration}
+                                                    onChange={(e) => handleEducationChange(index, "duration", e.target.value)}
+                                                    placeholder="Duration"
+                                                    className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
+                                                />
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-sm font-semibold text-black">Year of passing</label>
+                                                <select
+                                                    value={entry.passingYear}
+                                                    onChange={(e) => handleEducationChange(index, "passingYear", e.target.value)}
+                                                    className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
+                                                >
+                                                    <option value="">-- Choose --</option>
+                                                    {Array.from(
+                                                        { length: new Date().getFullYear() - 1964 },
+                                                        (_, yearIndex) => new Date().getFullYear() - yearIndex,
+                                                    ).map((year) => (
+                                                        <option key={year} value={year}>{year}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-sm font-semibold text-black">Board</label>
+                                                <select
+                                                    value={entry.board}
+                                                    onChange={(e) => handleEducationChange(index, "board", e.target.value)}
+                                                    className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
+                                                >
+                                                    <option value="">-- Choose --</option>
+                                                    {educationBoards.map((board) => (
+                                                        <option key={board} value={board}>{board}</option>
+                                                    ))}
+                                                </select>
+                                            </div>
+                                            <div className="space-y-1.5">
+                                                <label className="text-sm font-semibold text-black">Institute Name</label>
+                                                <input
+                                                    type="text"
+                                                    value={entry.instituteName}
+                                                    onChange={(e) => handleEducationChange(index, "instituteName", e.target.value)}
+                                                    placeholder="Name of the institution"
+                                                    className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
+                                                />
+                                            </div>
+                                        </div>
+                                    </section>
+                                ))}
                             </div>
 
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                                <div className="space-y-2">
-                                    <label className="text-lg font-semibold text-black">
-                                        Preferred Country
-                                    </label>
-                                    <div className="relative">
-                                        <Globe className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 w-5 h-5 z-10" />
-                                        <select
-                                            value={formData.preferred_country}
-                                            onChange={(e) => {
-                                                setFormData({
-                                                    ...formData,
-                                                    preferred_country:
-                                                        e.target.value,
-                                                    preferred_university: "",
-                                                    preferred_course: "",
-                                                });
-                                            }}
-                                            className="px-4 w-full h-12 pl-10 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg appearance-none cursor-pointer"
-                                            required
-                                        >
-                                            <option value="" disabled>
-                                                Select Preferred Country
-                                            </option>
-                                            <option value="help_me">
-                                                Help Me To Decide
-                                            </option>
-                                            {countries.map((c) => (
-                                                <option
-                                                    key={c.id || c.name}
-                                                    value={c.name}
-                                                >
-                                                    {c.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-2">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <div className="space-y-2 md:col-span-2">
                                     <label className="text-lg font-semibold text-black">
                                         Preferred University
                                     </label>
                                     <div className="relative">
-                                        <School className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 w-5 h-5 z-10" />
                                         <select
                                             value={
                                                 formData.preferred_university
@@ -777,7 +1382,7 @@ const ApplicationForm = () => {
                                             disabled={
                                                 !formData.preferred_country
                                             }
-                                            className="h-12 px-4 pl-10 w-full outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg appearance-none cursor-pointer"
+                                            className="h-12 px-4 w-full outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg appearance-none cursor-pointer"
                                             required
                                         >
                                             <option value="" disabled>
@@ -799,14 +1404,11 @@ const ApplicationForm = () => {
                                         </select>
                                     </div>
                                 </div>
-                            </div>
-
-                            <div className="space-y-2">
+                            <div className="space-y-2 md:col-span-2">
                                 <label className="text-lg font-semibold text-black">
                                     Preferred Course
                                 </label>
                                 <div className="relative">
-                                    <BookOpen className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 w-5 h-5 z-10" />
                                     <select
                                         value={formData.preferred_course}
                                         onChange={(e) =>
@@ -819,7 +1421,7 @@ const ApplicationForm = () => {
                                         disabled={
                                             !formData.preferred_university
                                         }
-                                        className={`px-4 w-full h-12 pl-10 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg appearance-none cursor-pointer ${
+                                        className={`px-4 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg appearance-none cursor-pointer ${
                                             !formData.preferred_university
                                                 ? "opacity-60 cursor-not-allowed"
                                                 : ""
@@ -842,15 +1444,84 @@ const ApplicationForm = () => {
                                     </select>
                                 </div>
                             </div>
+                            </div>
 
+                                </>
+                            )}
+                            {currentStep === 4 && (
+                                <>
+                            <h3 className="text-lg font-bold text-[#25345e]">Photo &amp; Others</h3>
+                            <div className="grid gap-4 rounded-xl border border-slate-200 p-4 md:grid-cols-[1fr_1.2fr]">
+                                <div className="space-y-2">
+                                    <label htmlFor="captcha-entry" className="text-sm font-semibold text-black">
+                                        Verification Code <span className="text-red-500">*</span>
+                                    </label>
+                                    <div className="flex gap-2">
+                                        <div
+                                            aria-label={`Verification code: ${captchaCode}`}
+                                            className="flex h-12 flex-1 select-none items-center justify-center overflow-hidden rounded-lg border border-slate-300 bg-slate-100"
+                                        >
+                                            <span className="font-serif text-xl font-black italic tracking-[0.3em] text-rose-500 line-through decoration-slate-500">
+                                                {captchaCode}
+                                            </span>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setCaptchaCode(createCaptchaCode());
+                                                setCaptchaEntry("");
+                                                setCaptchaError("");
+                                            }}
+                                            aria-label="Refresh verification code"
+                                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-slate-300 text-slate-600 transition hover:bg-slate-100"
+                                        >
+                                            <RefreshCw size={18} />
+                                        </button>
+                                    </div>
+                                    <input
+                                        id="captcha-entry"
+                                        type="text"
+                                        autoComplete="off"
+                                        value={captchaEntry}
+                                        onChange={(e) => {
+                                            setCaptchaEntry(e.target.value);
+                                            setCaptchaError("");
+                                        }}
+                                        placeholder="Enter verification code"
+                                        aria-invalid={Boolean(captchaError)}
+                                        aria-describedby={captchaError ? "captcha-error" : undefined}
+                                        className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
+                                    />
+                                    {captchaError && (
+                                        <p id="captcha-error" role="alert" className="text-sm text-red-600">
+                                            {captchaError}
+                                        </p>
+                                    )}
+                                </div>
+                                <div className="space-y-2">
+                                    <label htmlFor="profile-photo" className="text-sm font-semibold text-black">
+                                        Choose Profile Photo
+                                    </label>
+                                    <input
+                                        id="profile-photo"
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={(e) => setProfilePhoto(e.target.files?.[0] || null)}
+                                        className="block h-12 w-full rounded-lg border border-slate-200 bg-gray-50 p-2 text-sm"
+                                    />
+                                    <p className="text-sm text-slate-500">
+                                        {profilePhoto?.name || "No file chosen"}
+                                    </p>
+                                </div>
+                            </div>
+                            <h4 className="font-semibold text-[#25345e]">Appointment Preferences</h4>
                             {/* Preferred Date with Auto Slot Fetch */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                 <div className="space-y-2">
                                     <label className="text-lg font-semibold text-black">
                                         Preferred Date <span className="text-red-500">*</span>
                                     </label>
                                     <div className="relative">
-                                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 w-5 h-5" />
                                         <input
                                             type="date"
                                             value={formData.preferred_date}
@@ -861,7 +1532,7 @@ const ApplicationForm = () => {
                                                 })
                                             }
                                             min={new Date().toISOString().split('T')[0]}
-                                            className="px-4 w-full py-2 pl-10 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
+                                            className="px-4 w-full py-2 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg"
                                             required
                                         />
                                     </div>
@@ -872,12 +1543,11 @@ const ApplicationForm = () => {
                                         Preferred Time <span className="text-red-500">*</span>
                                     </label>
                                     <div className="relative">
-                                        <Clock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-600 w-5 h-5" />
                                         <select
                                             value={selectedSlotId}
                                             onChange={handleSlotSelect}
                                             disabled={!formData.preferred_date || isLoadingSlots || availableSlots.length === 0}
-                                            className={`px-4 w-full h-12 pl-10 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg appearance-none cursor-pointer ${
+                                            className={`px-4 w-full h-12 outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg appearance-none cursor-pointer ${
                                                 !formData.preferred_date || isLoadingSlots || availableSlots.length === 0
                                                     ? "opacity-60 cursor-not-allowed"
                                                     : ""
@@ -913,32 +1583,92 @@ const ApplicationForm = () => {
                                    
                                 </div>
                             </div>
+                                </>
+                            )}
 
-                            {/* Fixed Apply Button - Always at bottom */}
-                            <div className="pt-4">
-                                <button
-                                    type="submit"
-                                    disabled={isSubmitting || !formData.preferred_date || !formData.preferred_time}
-                                    className={`w-full bg-brand-primary hover:bg-brand-accent text-white font-bold py-4 rounded-xl shadow-lg transition-all duration-200 uppercase tracking-wider flex items-center justify-center gap-2 ${
-                                        isSubmitting || !formData.preferred_date || !formData.preferred_time
-                                            ? "opacity-75 cursor-not-allowed"
-                                            : "cursor-pointer"
-                                    }`}
-                                >
-                                    {isSubmitting ? (
-                                        <>
-                                            <Loader2 className="w-5 h-5 animate-spin" />
-                                            Processing...
-                                        </>
-                                    ) : (
-                                        "Apply Now"
-                                    )}
-                                </button>
+                            <div className={`flex gap-3 pt-4 ${currentStep === 1 ? "justify-end" : "justify-between"}`}>
+                                {currentStep > 1 && (
+                                    <button
+                                        type="button"
+                                        onClick={handlePreviousStep}
+                                        className="rounded-lg border border-slate-300 px-6 py-3 font-semibold text-slate-700 transition hover:bg-slate-50"
+                                    >
+                                        Back
+                                    </button>
+                                )}
+                                {currentStep < 4 ? (
+                                    <button
+                                        type="button"
+                                        onClick={handleNextStep}
+                                        className="rounded-lg bg-brand-primary px-7 py-3 font-semibold text-white shadow-md transition hover:bg-brand-accent"
+                                    >
+                                        Continue
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="submit"
+                                        disabled={isSubmitting || !formData.preferred_date || !formData.preferred_time}
+                                        className={`flex w-full items-center justify-center gap-2 rounded-xl bg-brand-primary py-4 font-bold uppercase tracking-wider text-white shadow-lg transition-all duration-200 hover:bg-brand-accent ${
+                                            isSubmitting || !formData.preferred_date || !formData.preferred_time
+                                                ? "cursor-not-allowed opacity-75"
+                                                : "cursor-pointer"
+                                        }`}
+                                    >
+                                        {isSubmitting ? (
+                                            <>
+                                                <Loader2 className="h-5 w-5 animate-spin" />
+                                                Processing...
+                                            </>
+                                        ) : (
+                                            "Apply Now"
+                                        )}
+                                    </button>
+                                )}
                             </div>
                         </form>
                     </div>
                 </div>
             </div>
+
+            <section
+                aria-label="Scholarship consultation"
+                className="relative mx-auto mt-8 max-w-7xl overflow-hidden rounded-2xl bg-brand-primary"
+            >
+                <div className="grid items-center lg:grid-cols-[0.75fr_1.25fr]">
+                    <div className="relative min-h-[280px] bg-[#eaf4ff] md:min-h-[340px]">
+                        <Image
+                            src="/images/consultation-illustration.png"
+                            alt="Student receiving scholarship consultation"
+                            fill
+                            sizes="(max-width: 1024px) 100vw, 42vw"
+                            className="object-contain object-center"
+                        />
+                    </div>
+
+                    <div className="px-6 py-10 text-center text-white md:px-10 md:py-12 lg:px-12 lg:text-left">
+                        <h2 className="text-3xl font-bold leading-tight md:text-4xl">
+                            Not Enough Finances? Register Now For Abroad University Scholarship!
+                        </h2>
+                        <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-white/85 md:text-lg lg:mx-0">
+                            We always let our students take advantage of study-abroad scholarship opportunities.
+                            Our team knows how to help you get a scholarship. Get in touch with experts to start
+                            your application today!
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => setIsConsultationModalOpen(true)}
+                            className="mt-7 inline-flex rounded-lg bg-white px-7 py-3.5 font-bold text-brand-primary shadow-lg transition hover:-translate-y-0.5 hover:bg-brand-secondary"
+                        >
+                            Book Appointment Now
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <ConsultBookingModal
+                isOpen={isConsultationModalOpen}
+                onClose={() => setIsConsultationModalOpen(false)}
+            />
 
             {/* Booking Modal - Success message only in modal */}
             {showBookingModal && (
