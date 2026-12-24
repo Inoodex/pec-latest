@@ -48,6 +48,7 @@ export const bookConsultation = async (payload) => {
             method: "POST",
             headers: {
                 "Content-Type": "application/json",
+                Accept: "application/json",
             },
             body: JSON.stringify(payload),
         });

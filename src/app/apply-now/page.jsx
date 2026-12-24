@@ -1,10 +1,14 @@
 "use client";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
     X,
     CheckCircle,
+    Check,
+    ChevronDown,
+    ChevronUp,
     Loader2,
     RefreshCw,
+    Search,
 } from "lucide-react";
 import Image from "next/image";
 import { getCountriesData } from "@/apis/getCountriesData";
@@ -70,6 +74,41 @@ const createCaptchaCode = () => {
         { length: 6 },
         () => characters[Math.floor(Math.random() * characters.length)],
     ).join("");
+};
+const getBackendId = (record) => {
+    const id = Number(record?.id ?? record?._id);
+    return Number.isInteger(id) && id > 0 ? id : undefined;
+};
+const getUniversityCountryName = (university, countries) => {
+    const universityCountryId =
+        university?.country_id ??
+        university?.country?.id ??
+        university?.country?._id;
+    const universityCountryName =
+        typeof university?.country === "string"
+            ? university.country
+            : university?.country?.name || university?.country_name;
+    const matchedCountry = countries.find((country) => {
+        const countryId = country?.id ?? country?._id;
+        return (
+            (universityCountryId != null &&
+                countryId != null &&
+                String(countryId) === String(universityCountryId)) ||
+            (typeof universityCountryName === "string" &&
+                country?.name?.toLowerCase() ===
+                    universityCountryName.toLowerCase())
+        );
+    });
+    return matchedCountry?.name || universityCountryName || "";
+};
+const getApiErrorMessage = (response, fallback) => {
+    if (response?.errors) {
+        const validationMessages = Object.values(response.errors)
+            .flat()
+            .filter(Boolean);
+        if (validationMessages.length > 0) return validationMessages.join(" ");
+    }
+    return response?.message || fallback;
 };
 const districtOptions = [
     "Bagerhat",
@@ -169,10 +208,24 @@ const ApplicationForm = () => {
     });
     const [countries, setCountries] = useState([]);
     const [universities, setUniversities] = useState([]);
+    const [selectedUniversityId, setSelectedUniversityId] = useState("");
     const [courses, setCourses] = useState([]);
     const [currentStep, setCurrentStep] = useState(1);
     const [educationEntries, setEducationEntries] = useState([createEducationEntry()]);
     const [profilePhoto, setProfilePhoto] = useState(null);
+    const profilePhotoInputRef = useRef(null);
+    const universityTriggerRef = useRef(null);
+    const universitySearchInputRef = useRef(null);
+    const universityListRef = useRef(null);
+    const universityLoadMoreRef = useRef(null);
+    const universityLoadMoreTimerRef = useRef(null);
+    const isLoadingMoreUniversitiesRef = useRef(false);
+    const [universitySearch, setUniversitySearch] = useState("");
+    const [isUniversityDropdownOpen, setIsUniversityDropdownOpen] = useState(false);
+    const [activeUniversityIndex, setActiveUniversityIndex] = useState(-1);
+    const [visibleUniversityCount, setVisibleUniversityCount] = useState(20);
+    const [isLoadingMoreUniversities, setIsLoadingMoreUniversities] =
+        useState(false);
     const [captchaCode, setCaptchaCode] = useState("");
     const [captchaEntry, setCaptchaEntry] = useState("");
     const [captchaError, setCaptchaError] = useState("");
@@ -211,6 +264,13 @@ const ApplicationForm = () => {
     const handleNextStep = () => {
         const form = document.getElementById("application-form");
         if (form && !form.reportValidity()) return;
+        if (currentStep === 3 && !formData.preferred_university) {
+            setToast({
+                type: "error",
+                message: "Please select a preferred university.",
+            });
+            return;
+        }
         if (currentStep === 3) {
             setCaptchaCode(createCaptchaCode());
             setCaptchaEntry("");
@@ -227,52 +287,153 @@ const ApplicationForm = () => {
             ?.scrollIntoView({ behavior: "smooth", block: "start" });
     };
 
-    // 1. Dynamic Cascading: Filter universities based on selected country
-    const filteredUniversities = useMemo(() => {
-        if (!formData.preferred_country) return [];
-        const preferredCountry = formData.preferred_country.toLowerCase();
-
-        const selectedCountryObj = countries.find(
-            (c) => c.name?.toLowerCase() === preferredCountry,
+    const universityOptions = useMemo(() => {
+        const options = [
+            { key: "help_me", value: "help_me", label: "Help Me To Decide" },
+            ...universities
+                .filter((university) => typeof university.name === "string")
+                .map((university, index) => ({
+                    key: String(
+                        getBackendId(university) ??
+                            university.id ??
+                            university._id ??
+                            `${university.name}-${index}`,
+                    ),
+                    value: university.name,
+                    label: university.name,
+                    countryName: getUniversityCountryName(university, countries),
+                    university,
+                })),
+        ];
+        const query = universitySearch.trim().toLowerCase();
+        return options.filter((option) =>
+            `${option.label} ${option.countryName || ""}`
+                .toLowerCase()
+                .includes(query),
         );
-        const selectedCountryId = selectedCountryObj?.id || selectedCountryObj?._id;
+    }, [universities, countries, universitySearch]);
+    const visibleUniversityOptions = useMemo(
+        () => universityOptions.slice(0, visibleUniversityCount),
+        [universityOptions, visibleUniversityCount],
+    );
 
-        return universities.filter((uni) => {
-            if (
-                selectedCountryId &&
-                (uni.country_id === selectedCountryId ||
-                    uni.country?.id === selectedCountryId ||
-                    uni.country?._id === selectedCountryId)
-            ) {
-                return true;
+    const cancelUniversityLoad = () => {
+        if (universityLoadMoreTimerRef.current !== null) {
+            window.clearTimeout(universityLoadMoreTimerRef.current);
+            universityLoadMoreTimerRef.current = null;
+        }
+        isLoadingMoreUniversitiesRef.current = false;
+        setIsLoadingMoreUniversities(false);
+    };
+
+    const selectUniversity = (option) => {
+        cancelUniversityLoad();
+        const university = option.university;
+        const countryName = university
+            ? getUniversityCountryName(university, countries)
+            : "";
+        setSelectedUniversityId(
+            university ? String(getBackendId(university) || "") : "",
+        );
+        setFormData((current) => ({
+            ...current,
+            preferred_university: option.value,
+            preferred_country: countryName || current.preferred_country,
+            preferred_course: "",
+        }));
+        setUniversitySearch("");
+        setIsUniversityDropdownOpen(false);
+        setActiveUniversityIndex(0);
+        universityTriggerRef.current?.focus();
+    };
+
+    useEffect(() => {
+        if (isUniversityDropdownOpen) {
+            universitySearchInputRef.current?.focus();
+        }
+    }, [isUniversityDropdownOpen]);
+
+    useEffect(() => {
+        if (!isUniversityDropdownOpen || activeUniversityIndex < 0) return;
+        document
+            .getElementById(`preferred-university-option-${activeUniversityIndex}`)
+            ?.scrollIntoView({ block: "nearest" });
+    }, [activeUniversityIndex, isUniversityDropdownOpen, universityOptions]);
+
+    useEffect(() => {
+        if (
+            !isUniversityDropdownOpen ||
+            visibleUniversityCount >= universityOptions.length ||
+            !universityListRef.current ||
+            !universityLoadMoreRef.current ||
+            typeof IntersectionObserver === "undefined"
+        ) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (
+                    !entry.isIntersecting ||
+                    isLoadingMoreUniversitiesRef.current
+                ) {
+                    return;
+                }
+
+                isLoadingMoreUniversitiesRef.current = true;
+                setIsLoadingMoreUniversities(true);
+                universityLoadMoreTimerRef.current = window.setTimeout(() => {
+                    setVisibleUniversityCount((count) =>
+                        Math.min(count + 20, universityOptions.length),
+                    );
+                    setIsLoadingMoreUniversities(false);
+                    universityLoadMoreTimerRef.current = null;
+                    isLoadingMoreUniversitiesRef.current = false;
+                }, 250);
+            },
+            { root: universityListRef.current, rootMargin: "0px 0px 48px 0px" },
+        );
+        observer.observe(universityLoadMoreRef.current);
+        return () => observer.disconnect();
+    }, [isUniversityDropdownOpen, universityOptions.length, visibleUniversityCount]);
+
+    useEffect(
+        () => () => {
+            if (universityLoadMoreTimerRef.current !== null) {
+                window.clearTimeout(universityLoadMoreTimerRef.current);
             }
-            const uniCountry = uni.country?.name || uni.country_name || uni.country;
-            return (
-                typeof uniCountry === "string" &&
-                uniCountry.toLowerCase() === preferredCountry
-            );
-        });
-    }, [formData.preferred_country, universities, countries]);
+        },
+        [],
+    );
 
     // 2. Dynamic Cascading: Map available courses based on selected university
     const availableCourses = useMemo(() => {
         if (!formData.preferred_university) return [];
         const preferredUni = formData.preferred_university.toLowerCase();
 
-        const selectedUniObj = universities.find(
-            (u) => u.name?.toLowerCase() === preferredUni,
-        );
+        const selectedUniObj =
+            universities.find(
+                (university) =>
+                    selectedUniversityId &&
+                    String(getBackendId(university)) === selectedUniversityId,
+            ) ||
+            universities.find(
+                (university) =>
+                    university.name?.toLowerCase() === preferredUni,
+            );
         const selectedUniId = selectedUniObj?.id || selectedUniObj?._id;
 
         const cmsCourses = courses
             .filter((course) => {
+                const courseUniversityId =
+                    course.university_id ??
+                    course.university?.id ??
+                    course.university?._id;
                 if (
                     selectedUniId &&
-                    (course.university_id === selectedUniId ||
-                        course.university?.id === selectedUniId ||
-                        course.university?._id === selectedUniId)
+                    courseUniversityId != null
                 ) {
-                    return true;
+                    return String(courseUniversityId) === String(selectedUniId);
                 }
                 const courseUni = course.university?.name ||
                     course.university_name ||
@@ -316,7 +477,12 @@ const ApplicationForm = () => {
             "Epidemiology",
             "Biostatistics",
         ];
-    }, [formData.preferred_university, universities, courses]);
+    }, [
+        formData.preferred_university,
+        selectedUniversityId,
+        universities,
+        courses,
+    ]);
 
     // Fetch slots automatically when date changes
     useEffect(() => {
@@ -484,6 +650,14 @@ const ApplicationForm = () => {
     const handleFormSubmit = async (e) => {
         e.preventDefault();
 
+        if (!formData.preferred_university) {
+            setToast({
+                type: "error",
+                message: "Please select a preferred university.",
+            });
+            return;
+        }
+
         if (!captchaCode || captchaEntry.trim().toUpperCase() !== captchaCode) {
             setCaptchaError("Please enter the verification code correctly.");
             return;
@@ -532,66 +706,125 @@ const ApplicationForm = () => {
     // Handle final submission - both APIs
     const handleFinalSubmit = async (e) => {
         e.preventDefault();
+        if (!formData.preferred_university) {
+            setToast({
+                type: "error",
+                message: "Please select a preferred university.",
+            });
+            return;
+        }
         setIsSubmitting(true);
         setToast(null);
 
         try {
-            const inquiryPayload = {
-                first_name: formData.first_name,
-                last_name: formData.last_name,
-                email: formData.email,
-                phone: formData.phone,
-                type: "university_apply",
-                additional_info: {
-                    marital_status: formData.marital_status,
-                    religion: formData.religion,
-                    date_of_birth: formData.date_of_birth,
-                    district: formData.district,
-                    address: formData.address,
-                    any_refusal: formData.any_refusal,
-                    how_did_you_know: formData.how_did_you_know,
-                    know_about_details: formData.know_about_details,
-                    ielts_proficiency: formData.english_proficiency,
-                    ielts_score: formData.proficiency_score,
-                    english_test_date: formData.test_date,
-                    probable_test_date: formData.probable_test_date,
-                    listening_score: formData.listening_score,
-                    reading_score: formData.reading_score,
-                    writing_score: formData.writing_score,
-                    speaking_score: formData.speaking_score,
-                    last_education:
-                        educationEntries[0]?.level || formData.last_qualification,
-                    cgpa: educationEntries[0]?.result || formData.last_result,
-                    education_history: educationEntries,
-                    preferred_country: formData.preferred_country,
-                    preferred_university: formData.preferred_university,
-                    preferred_course: formData.preferred_course,
-                    preferred_date: formData.preferred_date,
-                    preferred_time: formData.preferred_time,
-                    message: "",
-                },
+            const selectedCountry = countries.find(
+                (country) =>
+                    country.name?.toLowerCase() ===
+                    formData.preferred_country.toLowerCase(),
+            );
+            const selectedUniversity =
+                universities.find(
+                    (university) =>
+                        selectedUniversityId &&
+                        String(getBackendId(university)) ===
+                            selectedUniversityId,
+                ) ||
+                universities.find(
+                    (university) =>
+                        university.name?.toLowerCase() ===
+                            formData.preferred_university.toLowerCase() &&
+                        getUniversityCountryName(university, countries) ===
+                            formData.preferred_country,
+                );
+            const countryId = getBackendId(selectedCountry);
+            const universityId = getBackendId(selectedUniversity);
+            const additionalInfo = {
+                marital_status: formData.marital_status,
+                religion: formData.religion,
+                date_of_birth: formData.date_of_birth,
+                district: formData.district,
+                address: formData.address,
+                any_refusal: formData.any_refusal,
+                how_did_you_know: formData.how_did_you_know,
+                know_about_details: formData.know_about_details,
+                ielts_proficiency: formData.english_proficiency,
+                ielts_score: formData.proficiency_score,
+                english_test_date: formData.test_date,
+                probable_test_date: formData.probable_test_date,
+                listening_score: formData.listening_score,
+                reading_score: formData.reading_score,
+                writing_score: formData.writing_score,
+                speaking_score: formData.speaking_score,
+                last_education:
+                    educationEntries[0]?.level || formData.last_qualification,
+                cgpa: educationEntries[0]?.result || formData.last_result,
+                education_history: educationEntries,
+                preferred_country:
+                    formData.preferred_country === "help_me"
+                        ? "Help Me To Decide"
+                        : formData.preferred_country,
+                preferred_university:
+                    formData.preferred_university === "help_me"
+                        ? "Help Me To Decide"
+                        : formData.preferred_university,
+                preferred_course: formData.preferred_course,
+                preferred_date: formData.preferred_date,
+                preferred_time: formData.preferred_time,
+                message: "",
             };
+            if (formData.preferred_country !== "help_me" && countryId) {
+                additionalInfo.country_id = countryId;
+            }
+            if (formData.preferred_university !== "help_me" && universityId) {
+                additionalInfo.university_id = universityId;
+            }
+
+            const inquiryPayload = new FormData();
+            inquiryPayload.append("first_name", formData.first_name);
+            inquiryPayload.append("last_name", formData.last_name || "");
+            inquiryPayload.append("email", formData.email);
+            inquiryPayload.append("phone", formData.phone);
+            inquiryPayload.append("type", "university_apply");
+            inquiryPayload.append("additional_info", JSON.stringify(additionalInfo));
+            if (profilePhoto) {
+                inquiryPayload.append("additional_info_file", profilePhoto);
+            }
 
             const inquiryResponse = await postInqueriesData("inquiry", inquiryPayload);
+            if (
+                inquiryResponse?.success === false ||
+                inquiryResponse?.errors
+            ) {
+                throw new Error(
+                    getApiErrorMessage(
+                        inquiryResponse,
+                        "Could not submit the inquiry.",
+                    ),
+                );
+            }
 
             const bookingPayload = {
                 name: `${formData.first_name} ${formData.last_name}`.trim(),
-                first_name: formData.first_name,
-                last_name: formData.last_name,
                 email: formData.email,
                 phone: formData.phone,
                 schedule_id: selectedSlotId,
                 meeting_type: "online",
-                additional_info: {
-                    preferred_date: formData.preferred_date,
-                    preferred_time: formData.preferred_time,
-                    purpose: "University Application",
-                    preferred_university: formData.preferred_university,
-                    preferred_course: formData.preferred_course,
-                },
+                student_notes: "University Application",
             };
 
             const bookingResponse = await bookConsultation(bookingPayload);
+            if (
+                bookingResponse?.success === false ||
+                bookingResponse?.errors ||
+                bookingResponse?.message === "This slot is already booked."
+            ) {
+                throw new Error(
+                    getApiErrorMessage(
+                        bookingResponse,
+                        "Could not book the selected consultation slot.",
+                    ),
+                );
+            }
 
             const inquirySuccess = inquiryResponse &&
                 (inquiryResponse.success ||
@@ -640,7 +873,11 @@ const ApplicationForm = () => {
                         preferred_time: "",
                     });
                     setEducationEntries([createEducationEntry()]);
+                    setSelectedUniversityId("");
                     setProfilePhoto(null);
+                    if (profilePhotoInputRef.current) {
+                        profilePhotoInputRef.current.value = "";
+                    }
                     setCurrentStep(1);
                     setAvailableSlots([]);
                     setSelectedSlotId("");
@@ -699,7 +936,11 @@ const ApplicationForm = () => {
                 preferred_time: "",
             });
             setEducationEntries([createEducationEntry()]);
+            setSelectedUniversityId("");
             setProfilePhoto(null);
+            if (profilePhotoInputRef.current) {
+                profilePhotoInputRef.current.value = "";
+            }
             setCurrentStep(1);
             setAvailableSlots([]);
             setSelectedSlotId("");
@@ -1074,6 +1315,7 @@ const ApplicationForm = () => {
                                                     preferred_university: "",
                                                     preferred_course: "",
                                                 });
+                                                setSelectedUniversityId("");
                                             }}
                                             className="h-12 w-full rounded-lg bg-gray-100 px-4 outline-none ring ring-brand-primary/50"
                                             required
@@ -1367,41 +1609,291 @@ const ApplicationForm = () => {
                                         Preferred University
                                     </label>
                                     <div className="relative">
-                                        <select
-                                            value={
-                                                formData.preferred_university
-                                            }
-                                            onChange={(e) => {
-                                                setFormData({
-                                                    ...formData,
-                                                    preferred_university:
-                                                        e.target.value,
-                                                    preferred_course: "",
-                                                });
+                                        <button
+                                            ref={universityTriggerRef}
+                                            type="button"
+                                            aria-label="Preferred University"
+                                            aria-haspopup="listbox"
+                                            aria-expanded={isUniversityDropdownOpen}
+                                            onClick={() => {
+                                                cancelUniversityLoad();
+                                                if (isUniversityDropdownOpen) {
+                                                    setIsUniversityDropdownOpen(false);
+                                                } else {
+                                                    setUniversitySearch("");
+                                                    setActiveUniversityIndex(-1);
+                                                    setVisibleUniversityCount(20);
+                                                    setIsUniversityDropdownOpen(true);
+                                                }
                                             }}
-                                            disabled={
-                                                !formData.preferred_country
-                                            }
-                                            className="h-12 px-4 w-full outline-none ring ring-brand-primary/50 bg-gray-100 rounded-lg appearance-none cursor-pointer"
-                                            required
+                                            onKeyDown={(e) => {
+                                                if (e.key === "ArrowDown") {
+                                                    e.preventDefault();
+                                                    cancelUniversityLoad();
+                                                    setUniversitySearch("");
+                                                    setActiveUniversityIndex(-1);
+                                                    setVisibleUniversityCount(20);
+                                                    setIsUniversityDropdownOpen(true);
+                                                }
+                                            }}
+                                            disabled={!formData.preferred_country}
+                                            className="flex h-12 w-full items-center gap-3 rounded-lg border border-slate-300 bg-white px-4 text-left text-slate-800 shadow-sm outline-none transition hover:border-slate-400 focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:opacity-70"
                                         >
-                                            <option value="" disabled>
-                                                {formData.preferred_country
-                                                    ? "Select Preferred University"
-                                                    : "Select Country First"}
-                                            </option>
-                                            <option value="help_me">
-                                                Help Me To Decide
-                                            </option>
-                                            {filteredUniversities.map((uni) => (
-                                                <option
-                                                    key={uni.id || uni.name}
-                                                    value={uni.name}
-                                                >
-                                                    {uni.name}
-                                                </option>
-                                            ))}
-                                        </select>
+                                            <Search
+                                                aria-hidden="true"
+                                                className="h-4 w-4 shrink-0 text-slate-400"
+                                            />
+                                            <span
+                                                className={`min-w-0 flex-1 truncate ${
+                                                    formData.preferred_university
+                                                        ? "text-slate-800"
+                                                        : "text-slate-400"
+                                                }`}
+                                            >
+                                                {formData.preferred_university === "help_me"
+                                                    ? "Help Me To Decide"
+                                                    : formData.preferred_university ||
+                                                      (formData.preferred_country
+                                                          ? "Search or select a university"
+                                                          : "Select Country First")}
+                                            </span>
+                                            {isUniversityDropdownOpen ? (
+                                                <ChevronUp
+                                                    aria-hidden="true"
+                                                    className="h-4 w-4 shrink-0 text-slate-500"
+                                                />
+                                            ) : (
+                                                <ChevronDown
+                                                    aria-hidden="true"
+                                                    className="h-4 w-4 shrink-0 text-slate-500"
+                                                />
+                                            )}
+                                        </button>
+                                        {isUniversityDropdownOpen &&
+                                            formData.preferred_country && (
+                                                <div className="absolute bottom-full z-30 mb-2 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_14px_36px_rgba(15,23,42,0.18)]">
+                                                    <div className="border-b border-slate-100 p-3">
+                                                        <div className="relative">
+                                                            <Search
+                                                                aria-hidden="true"
+                                                                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                                                            />
+                                                            <input
+                                                                ref={universitySearchInputRef}
+                                                                type="search"
+                                                                role="combobox"
+                                                                aria-label="Search universities"
+                                                                aria-required="true"
+                                                                aria-autocomplete="list"
+                                                                aria-expanded="true"
+                                                                aria-controls="preferred-university-options"
+                                                                aria-activedescendant={
+                                                                    universityOptions[
+                                                                        activeUniversityIndex
+                                                                    ]
+                                                                        ? `preferred-university-option-${activeUniversityIndex}`
+                                                                        : undefined
+                                                                }
+                                                                autoComplete="off"
+                                                                value={universitySearch}
+                                                                onChange={(e) => {
+                                                                    cancelUniversityLoad();
+                                                                    setUniversitySearch(
+                                                                        e.target.value,
+                                                                    );
+                                                                    setActiveUniversityIndex(-1);
+                                                                    setVisibleUniversityCount(20);
+                                                                }}
+                                                                onKeyDown={(e) => {
+                                                                    if (e.key === "Escape") {
+                                                                        cancelUniversityLoad();
+                                                                        setIsUniversityDropdownOpen(
+                                                                            false,
+                                                                        );
+                                                                        universityTriggerRef.current?.focus();
+                                                                    } else if (
+                                                                        e.key === "ArrowDown"
+                                                                    ) {
+                                                                        e.preventDefault();
+                                                                        const nextIndex =
+                                                                            Math.min(
+                                                                                activeUniversityIndex +
+                                                                                    1,
+                                                                                Math.max(
+                                                                                    universityOptions.length -
+                                                                                        1,
+                                                                                    0,
+                                                                                ),
+                                                                            );
+                                                                        setActiveUniversityIndex(
+                                                                            nextIndex,
+                                                                        );
+                                                                        if (
+                                                                            nextIndex >=
+                                                                            visibleUniversityCount
+                                                                        ) {
+                                                                            setVisibleUniversityCount(
+                                                                                Math.min(
+                                                                                    (Math.floor(
+                                                                                        nextIndex /
+                                                                                            20,
+                                                                                    ) +
+                                                                                        1) *
+                                                                                        20,
+                                                                                    universityOptions.length,
+                                                                                ),
+                                                                            );
+                                                                        }
+                                                                    } else if (
+                                                                        e.key === "ArrowUp"
+                                                                    ) {
+                                                                        e.preventDefault();
+                                                                        setActiveUniversityIndex(
+                                                                            (index) =>
+                                                                                Math.max(
+                                                                                    index - 1,
+                                                                                    0,
+                                                                                ),
+                                                                        );
+                                                                    } else if (e.key === "Enter") {
+                                                                        e.preventDefault();
+                                                                        const activeOption =
+                                                                            universityOptions[
+                                                                                activeUniversityIndex
+                                                                            ];
+                                                                        if (activeOption) {
+                                                                            selectUniversity(
+                                                                                activeOption,
+                                                                            );
+                                                                        }
+                                                                    }
+                                                                }}
+                                                                onBlur={() =>
+                                                                    {
+                                                                        cancelUniversityLoad();
+                                                                        setIsUniversityDropdownOpen(
+                                                                            false,
+                                                                        );
+                                                                    }
+                                                                }
+                                                                placeholder="Search universities..."
+                                                                className="h-11 w-full rounded-lg border border-slate-200 bg-slate-50 pl-10 pr-4 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-primary focus:bg-white focus:ring-4 focus:ring-brand-primary/10"
+                                                            />
+                                                        </div>
+                                                        <div className="mt-3 flex items-center justify-between gap-3 px-1">
+                                                            <div>
+                                                                <p className="text-sm font-semibold text-slate-800">
+                                                                    Choose a university
+                                                                </p>
+                                                                <p className="mt-0.5 text-xs text-slate-500">
+                                                                    Select from the list below
+                                                                </p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <ul
+                                                        ref={universityListRef}
+                                                        id="preferred-university-options"
+                                                        role="listbox"
+                                                        className="max-h-60 overflow-y-auto p-1.5"
+                                                    >
+                                                        {visibleUniversityOptions.map((option, index) => {
+                                                            const optionId =
+                                                                getBackendId(option.university);
+                                                            const isSelected =
+                                                                option.value === "help_me"
+                                                                    ? formData.preferred_university ===
+                                                                      "help_me"
+                                                                    : selectedUniversityId
+                                                                      ? String(optionId) ===
+                                                                        selectedUniversityId
+                                                                      : option.value ===
+                                                                        formData.preferred_university;
+                                                            const isActive =
+                                                                index === activeUniversityIndex;
+
+                                                            return (
+                                                                <li
+                                                                    key={option.key}
+                                                                    id={`preferred-university-option-${index}`}
+                                                                    role="option"
+                                                                    aria-selected={isSelected}
+                                                                    onMouseEnter={() =>
+                                                                        setActiveUniversityIndex(index)
+                                                                    }
+                                                                    onMouseDown={(e) =>
+                                                                        e.preventDefault()
+                                                                    }
+                                                                    onClick={() =>
+                                                                        selectUniversity(option)
+                                                                    }
+                                                                    className={`my-0.5 flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
+                                                                        isActive
+                                                                            ? "bg-brand-primary text-white shadow-sm"
+                                                                            : isSelected
+                                                                              ? "bg-brand-primary/10 font-semibold text-brand-primary"
+                                                                              : "text-slate-700 hover:bg-slate-50"
+                                                                    }`}
+                                                                >
+                                                                    <span className="min-w-0 flex-1">
+                                                                        <span className="block truncate">
+                                                                            {option.label}
+                                                                        </span>
+                                                                        {option.countryName && (
+                                                                            <span
+                                                                                className={`mt-0.5 block truncate text-xs ${
+                                                                                    isActive
+                                                                                        ? "text-white/75"
+                                                                                        : "text-slate-500"
+                                                                                }`}
+                                                                            >
+                                                                                {option.countryName}
+                                                                            </span>
+                                                                        )}
+                                                                    </span>
+                                                                    {isSelected && (
+                                                                        <Check
+                                                                            aria-hidden="true"
+                                                                            className="h-4 w-4 shrink-0"
+                                                                        />
+                                                                    )}
+                                                                </li>
+                                                            );
+                                                        })}
+                                                        {universityOptions.length === 0 && (
+                                                            <li
+                                                                role="option"
+                                                                aria-disabled="true"
+                                                                aria-selected="false"
+                                                                className="px-3 py-4 text-center text-sm text-slate-500"
+                                                            >
+                                                                No universities match your search.
+                                                            </li>
+                                                        )}
+                                                        {visibleUniversityCount <
+                                                            universityOptions.length && (
+                                                            <li
+                                                                ref={universityLoadMoreRef}
+                                                                aria-hidden="true"
+                                                                className="px-3 py-3 text-center text-xs text-slate-400"
+                                                            >
+                                                                {isLoadingMoreUniversities ? (
+                                                                    <span className="inline-flex items-center gap-2">
+                                                                        <Loader2 className="h-4 w-4 animate-spin text-brand-primary" />
+                                                                        Loading next 20 universities...
+                                                                    </span>
+                                                                ) : (
+                                                                    <>
+                                                                        Showing{" "}
+                                                                        {visibleUniversityOptions.length} of{" "}
+                                                                        {universityOptions.length}; scroll for more
+                                                                    </>
+                                                                )}
+                                                            </li>
+                                                        )}
+                                                    </ul>
+                                                </div>
+                                            )}
                                     </div>
                                 </div>
                             <div className="space-y-2 md:col-span-2">
@@ -1500,13 +1992,26 @@ const ApplicationForm = () => {
                                 </div>
                                 <div className="space-y-2">
                                     <label htmlFor="profile-photo" className="text-sm font-semibold text-black">
-                                        Choose Profile Photo
+                                        Choose Profile Photo or Document
                                     </label>
                                     <input
                                         id="profile-photo"
+                                        ref={profilePhotoInputRef}
                                         type="file"
-                                        accept="image/*"
-                                        onChange={(e) => setProfilePhoto(e.target.files?.[0] || null)}
+                                        accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp"
+                                        onChange={(e) => {
+                                            const file = e.target.files?.[0] || null;
+                                            if (file && file.size > 5 * 1024 * 1024) {
+                                                e.target.value = "";
+                                                setProfilePhoto(null);
+                                                setToast({
+                                                    type: "error",
+                                                    message: "The profile photo or document must be 5 MB or smaller.",
+                                                });
+                                                return;
+                                            }
+                                            setProfilePhoto(file);
+                                        }}
                                         className="block h-12 w-full rounded-lg border border-slate-200 bg-gray-50 p-2 text-sm"
                                     />
                                     <p className="text-sm text-slate-500">

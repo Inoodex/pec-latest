@@ -12,17 +12,7 @@ import {
 import { User } from "lucide-react";
 import Link from "next/link";
 import ConsultBookingModal from "./consultBookingModal";
-import Footer from './footer';
-
-const BaseUrl = "https://apps.peceduglobal.com/api/public/site_info";
-const defaultSocialLinks = [
-  { name: "Facebook", url: "https://www.facebook.com/" },
-  { name: "Twitter", url: "https://x.com/" },
-  { name: "Instagram", url: "https://www.instagram.com/" },
-  { name: "LinkedIn", url: "https://www.linkedin.com/" },
-  { name: "Pinterest", url: "https://www.pinterest.com/" },
-  { name: "YouTube", url: "https://www.youtube.com/" },
-];
+import { getFooterInfo } from "@/apis/getFooterInfo";
 
 const getSocialType = (social) => {
   const name = (social.name || social.platform || "").toString().toLowerCase();
@@ -47,11 +37,9 @@ const Topbar = ({ isLoginOpen, onToggleLogin, loginButtonRef }) => {
     const SiteInfo = async () => {
       try {
         setLoading(true);
-        const response = await fetch(BaseUrl);
-        const data = await response.json();
-        console.log("Topbar API Response:", data);
-        
-        if (data?.success) {
+        const data = await getFooterInfo();
+
+        if (data?.success || data?.footer_social_links || data?.footer_info || data?.site_settings) {
           setSiteData(data);
         } else {
           setError("Failed to load site information");
@@ -69,30 +57,9 @@ const Topbar = ({ isLoginOpen, onToggleLogin, loginButtonRef }) => {
 
   const site_settings = siteData?.site_settings ?? {};
   const footer_info = siteData?.footer_info ?? {};
-  const footer_social_links = siteData?.footer_social_links ?? [];
-  const configuredSocialLinks = Array.isArray(footer_social_links)
-    ? footer_social_links
+  const socialLinks = Array.isArray(siteData?.footer_social_links)
+    ? siteData.footer_social_links
     : [];
-  const socialLinks = [
-    ...defaultSocialLinks.map((defaultLink) => {
-      const configuredLink = configuredSocialLinks.find(
-        (social) => getSocialType(social) === getSocialType(defaultLink),
-      );
-      return configuredLink
-        ? {
-            ...defaultLink,
-            ...configuredLink,
-            url: configuredLink.url || configuredLink.link || configuredLink.value || defaultLink.url,
-          }
-        : defaultLink;
-    }),
-    ...configuredSocialLinks.filter(
-      (social) =>
-        !defaultSocialLinks.some(
-          (defaultLink) => getSocialType(defaultLink) === getSocialType(social),
-        ),
-    ),
-  ];
 
 
   // site_settings থেকে নিবে, না থাকলে footer_info থেকে
