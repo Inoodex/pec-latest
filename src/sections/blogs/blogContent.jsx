@@ -1,18 +1,39 @@
 "use client";
+
 import { motion } from "motion/react";
-import { CalendarDays, Clock, Tag, Share2, Bookmark, Heart, Mail, Sparkles, GraduationCap, Star, Zap, ChevronRight } from "lucide-react";
+import {
+    CalendarDays,
+    ChevronRight,
+    Clock,
+    Share2,
+    Tag,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { FaFacebook, FaLinkedin, FaTwitter, FaWhatsapp, FaTelegram } from "react-icons/fa";
-import { useState, useEffect } from "react";
+import {
+    FaFacebook,
+    FaLinkedin,
+    FaTelegram,
+    FaTwitter,
+    FaWhatsapp,
+} from "react-icons/fa";
 
 export default function BlogContent({ blogDetails, allBlogs }) {
     const blog = blogDetails?.data;
     const fullBlog = allBlogs?.find((b) => b.slug === blog?.slug) || {};
     const content = blog?.content || fullBlog?.content || "";
     const currentUrl = `https://www.peceduglobal.com/blogs/${blog?.slug}`;
-
     const readTime = Math.ceil(content.split(/\s+/).length / 200) || 1;
+    const recentPosts = allBlogs
+        ?.filter((item) => item.slug !== blog?.slug)
+        .slice(0, 4) || [];
+
+    const getImageUrl = (path, fallback = "/logo.png") => {
+        if (!path) return fallback;
+        if (/^https?:\/\//i.test(path)) return path;
+        const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") || "";
+        return path.startsWith("/") ? `${siteUrl}${path}` : `${siteUrl}/${path}`;
+    };
 
     const renderContent = (text) => {
         if (!text) return <p className="text-gray-500 italic">No content available.</p>;
@@ -21,8 +42,8 @@ export default function BlogContent({ blogDetails, allBlogs }) {
         
         if (isHtml) {
             return (
-                <div 
-                    className="prose prose-lg max-w-none prose-headings:text-gray-800 prose-p:text-gray-700 prose-p:leading-8 prose-li:text-gray-700 prose-strong:text-brand-primary prose-a:text-brand-primary prose-img:rounded-2xl prose-img:shadow-lg"
+                <div
+                className="blog-rich-content prose prose-lg max-w-none prose-headings:text-[#18233c] prose-p:text-[#4e5b70] prose-p:leading-8 prose-li:text-[#4e5b70] prose-strong:text-brand-primary prose-a:text-brand-primary prose-img:rounded-2xl prose-img:shadow-lg"
                     dangerouslySetInnerHTML={{ __html: text }}
                 />
             );
@@ -145,111 +166,151 @@ export default function BlogContent({ blogDetails, allBlogs }) {
     ];
 
     return (
-        <section className="min-h-screen bg-gradient-to-br from-blue-50/50 via-white to-purple-50/50">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12 lg:py-16">
-                <nav className="flex items-center gap-2 text-sm text-gray-600 mb-8 bg-white/60 backdrop-blur-sm rounded-full px-6 py-2.5 shadow-lg border border-white/50 max-w-fit">
-                    <Link href="/" className="hover:text-brand-primary transition font-medium">Home</Link>
-                    <ChevronRight size={14} className="text-gray-400" />
-                    <Link href="/blogs" className="hover:text-brand-primary transition font-medium">Blogs</Link>
-                    <ChevronRight size={14} className="text-gray-400" />
-                    <span className="text-brand-primary font-semibold truncate max-w-[200px]">{blog?.title || "Blog Post"}</span>
+        <section className="roboto-section min-h-screen bg-[#f4f7fb]">
+            <div className="mx-auto max-w-[1180px] px-4 pb-16 pt-32 sm:px-6 sm:pt-36 lg:px-8 lg:pb-24 lg:pt-40">
+                <nav aria-label="Breadcrumb" className="mb-7 flex items-center gap-2 text-[13px] text-slate-500 sm:mb-9">
+                    <Link href="/" className="transition hover:text-brand-primary">Home</Link>
+                    <ChevronRight size={14} className="text-slate-400" />
+                    <Link href="/blogs" className="transition hover:text-brand-primary">Blogs</Link>
+                    <ChevronRight size={14} className="text-slate-400" />
+                    <span className="max-w-[220px] truncate font-semibold text-brand-primary">
+                        {blog?.title || "Blog Post"}
+                    </span>
                 </nav>
 
-                <div className="grid lg:grid-cols-[1fr_340px] gap-8 lg:gap-12">
-                    <motion.div initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
+                <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:gap-10 xl:grid-cols-[minmax(0,760px)_300px]">
+                    <motion.article
+                        initial={{ opacity: 0, y: 24 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.55, ease: "easeOut" }}
+                        className="min-w-0"
+                    >
                         {blog?.category?.name && (
-                            <span className="inline-flex items-center gap-2 px-5 py-2 bg-gradient-to-r from-brand-primary/10 to-brand-accent/10 text-brand-primary rounded-full text-sm font-semibold mb-4">
-                                <Sparkles size={16} /> {blog.category.name}
+                            <span className="mb-4 inline-flex items-center rounded-full bg-[#edf2fb] px-4 py-2 text-sm font-semibold text-[#4d648b]">
+                                {blog.category.name}
                             </span>
                         )}
 
-                        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-gray-900 leading-tight mb-4">{blog?.title}</h1>
+                        <h1 className="mb-5 max-w-[760px] text-[36px] font-bold leading-[1.12] tracking-[-0.02em] text-[#172445] sm:text-[46px] lg:text-[52px]">
+                            {blog?.title}
+                        </h1>
 
                         {blog?.excerpt && (
-                            <p className="text-lg text-gray-600 leading-relaxed bg-gradient-to-r from-gray-50 to-blue-50/50 p-4 rounded-2xl border border-gray-100/50 mb-6">{blog?.excerpt}</p>
+                            <p className="mb-6 max-w-[760px] text-[15px] leading-7 text-[#596780] sm:text-[17px]">
+                                {blog.excerpt}
+                            </p>
                         )}
 
-                        <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600 bg-white/80 backdrop-blur-sm p-4 rounded-2xl shadow-xl border border-white/50 mb-8">
+                        <div className="mb-7 flex flex-wrap items-center justify-between gap-4 border-y border-[#dde4ef] py-4">
                             <div className="flex items-center gap-3">
-                                <div className="w-12 h-12 rounded-full bg-gradient-to-r from-brand-primary to-brand-accent flex items-center justify-center text-white font-bold">
+                                <div className="flex h-11 w-11 items-center justify-center rounded-full bg-brand-primary text-sm font-bold text-white shadow-sm">
                                     {blog?.author?.name?.charAt(0) || "P"}
                                 </div>
                                 <div>
-                                    <p className="font-semibold text-gray-900 text-sm">{blog?.author?.name || "PECEDU Team"}</p>
+                                    <p className="text-sm font-bold text-[#263550]">
+                                        {blog?.author?.name || "PECEDU Team"}
+                                    </p>
+                                    <p className="mt-0.5 text-xs font-medium text-slate-500">Study abroad expert</p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-3">
-                                <span className="flex items-center gap-1.5 bg-gray-50 px-3 py-1.5 rounded-full">
-                                    <CalendarDays size={14} className="text-brand-primary" /> {blog?.published_at}
+                            <div className="flex items-center gap-4 text-xs font-medium text-slate-500">
+                                <span className="flex items-center gap-1.5">
+                                    <CalendarDays size={14} className="text-[#5d7298]" />
+                                    {blog?.published_at}
                                 </span>
-                                <span className="flex items-center gap-1.5 bg-gray-50 px-3 py-1.5 rounded-full">
-                                    <Clock size={14} className="text-brand-primary" /> {readTime} min read
+                                <span className="flex items-center gap-1.5">
+                                    <Clock size={14} className="text-[#5d7298]" />
+                                    {readTime} min read
                                 </span>
                             </div>
                         </div>
 
                         {blog?.featured_image && (
-                            <div className="relative h-64 sm:h-80 md:h-[400px] rounded-3xl overflow-hidden mb-8 shadow-xl">
-                                <Image src={process.env.NEXT_PUBLIC_SITE_URL + blog.featured_image} alt={blog?.featured_image_alt || "blog"} fill className="object-cover" priority />
+                            <div className="relative mb-8 h-64 overflow-hidden rounded-[20px] bg-slate-200 shadow-[0_16px_40px_-24px_rgba(30,48,82,0.35)] sm:h-80 lg:h-[390px]">
+                                <Image
+                                    src={getImageUrl(blog.featured_image)}
+                                    alt={blog?.featured_image_alt || blog?.title || "Blog article"}
+                                    fill
+                                    className="object-cover"
+                                    sizes="(max-width: 1024px) 100vw, 760px"
+                                    priority
+                                />
                             </div>
                         )}
 
-                        <div className="bg-white/60 backdrop-blur-sm rounded-3xl p-6 sm:p-8 lg:p-10 shadow-xl border border-white/50">
-                            <article className="prose prose-lg max-w-none prose-headings:text-gray-800 prose-p:text-gray-700 prose-p:leading-8 prose-li:text-gray-700 prose-strong:text-brand-primary">
-                                {content ? (
-                                    renderContent(content)
-                                ) : (
-                                    <p className="text-gray-500 italic">No content available.</p>
+                        <div className="rounded-[20px] border border-[#edf0f5] bg-white px-5 py-6 shadow-[0_12px_35px_-28px_rgba(30,48,82,0.5)] sm:px-8 sm:py-8 lg:px-10 lg:py-10">
+                            <article className="blog-rich-content prose prose-lg max-w-none">
+                                {content ? renderContent(content) : (
+                                    <p className="italic text-slate-500">No content available.</p>
                                 )}
                             </article>
 
                             {blog?.meta?.keyword && (
-                                <div className="flex flex-wrap items-center gap-2 pt-8 mt-10 border-t border-gray-200/50">
-                                    <span className="text-sm font-semibold text-gray-700 flex items-center gap-1.5"><Tag size={16} className="text-brand-primary" /> Tags:</span>
+                                <div className="mt-9 flex flex-wrap items-center gap-2 border-t border-[#edf0f5] pt-7">
+                                    <span className="mr-1 flex items-center gap-1.5 text-sm font-bold text-[#263550]">
+                                        <Tag size={16} className="text-brand-primary" /> Tags:
+                                    </span>
                                     {blog.meta.keyword.split(",").slice(0, 6).map((tag, i) => (
-                                        <span key={i} className="px-4 py-2 bg-gray-50 text-gray-700 rounded-full text-sm hover:bg-brand-primary/10 hover:text-brand-primary transition cursor-pointer border border-gray-200/50">#{tag.trim()}</span>
+                                        <span key={i} className="rounded-full border border-[#dfe5ef] bg-[#f8fafc] px-3 py-1.5 text-xs font-semibold text-[#66738a]">
+                                            #{tag.trim()}
+                                        </span>
                                     ))}
                                 </div>
                             )}
 
-                            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-8 mt-8 border-t border-gray-200/50">
-                                <div className="flex items-center gap-3">
-                                    <span className="font-semibold text-gray-800 flex items-center gap-2"><Share2 size={20} className="text-brand-primary" /> Share:</span>
-                                    <div className="flex gap-2">
-                                        {shareLinks.map(({ Icon, color, label, url }, i) => (
-                                            <a
-                                                key={i}
-                                                href={url}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                aria-label={`Share on ${label}`}
-                                                className={`w-10 h-10 rounded-full border-2 border-gray-200 flex items-center justify-center text-gray-600 ${color} hover:text-white hover:border-transparent transition-all duration-300 hover:scale-110 hover:shadow-lg bg-white/50`}
-                                            >
-                                                <Icon size={16} />
-                                            </a>
-                                        ))}
-                                    </div>
+                            <div className="mt-8 flex items-center justify-between border-t border-[#edf0f5] pt-6">
+                                <span className="flex items-center gap-2 text-sm font-bold text-[#263550]">
+                                    <Share2 size={18} className="text-brand-primary" /> Share
+                                </span>
+                                <div className="flex gap-2">
+                                    {shareLinks.map(({ Icon, color, label, url }) => (
+                                        <a
+                                            key={label}
+                                            href={url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            aria-label={`Share on ${label}`}
+                                            className={`flex h-9 w-9 items-center justify-center rounded-full border border-[#dde4ef] bg-white text-[#66738a] transition ${color} hover:border-transparent hover:text-white`}
+                                        >
+                                            <Icon size={15} />
+                                        </a>
+                                    ))}
                                 </div>
-                               
                             </div>
                         </div>
-                    </motion.div>
+                    </motion.article>
 
-                    <aside className="space-y-6 lg:sticky lg:top-24 self-start">
-                        {allBlogs?.length > 0 && (
-                            <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-7 shadow-xl border border-white/50 mt-20">
-                                <h3 className="text-xl font-bold text-gray-800 mb-6 flex items-center gap-3"><Clock size={20} className="text-brand-primary" /> Recent Posts</h3>
+                    <aside className="space-y-6 lg:sticky lg:top-32">
+                        {recentPosts.length > 0 && (
+                            <div className="rounded-[18px] border border-[#edf0f5] bg-white p-5 shadow-[0_12px_35px_-26px_rgba(30,48,82,0.45)]">
+                                <h3 className="mb-5 flex items-center gap-2 text-[17px] font-bold text-[#263550]">
+                                    <Clock size={18} className="text-brand-primary" />
+                                    Recent Posts
+                                </h3>
                                 <div className="space-y-4">
-                                    {allBlogs.filter(item => item.slug !== blog?.slug).slice(0, 4).map((item) => (
-                                        <Link href={`/blogs/${item.slug}`} key={item.id} className="group flex gap-4 p-3 rounded-2xl hover:bg-blue-50/50 transition-all">
-                                            <div className="relative w-20 h-20 rounded-xl overflow-hidden shrink-0 shadow-md">
-                                                <Image src={process.env.NEXT_PUBLIC_SITE_URL + (item?.featured_image || "/logo.png")} alt={item?.featured_image_alt || "blog"} fill className="object-cover group-hover:scale-110 transition duration-500" />
+                                    {recentPosts.map((item) => (
+                                        <Link
+                                            href={`/blogs/${item.slug}`}
+                                            key={item.id}
+                                            className="group grid grid-cols-[64px_minmax(0,1fr)] items-center gap-3"
+                                        >
+                                            <div className="relative h-[64px] w-[64px] overflow-hidden rounded-[10px] bg-slate-100">
+                                                <Image
+                                                    src={getImageUrl(item.featured_image)}
+                                                    alt={item.featured_image_alt || item.title || "Blog"}
+                                                    fill
+                                                    className="object-cover transition duration-300 group-hover:scale-[1.05]"
+                                                    sizes="64px"
+                                                />
                                             </div>
-                                            <div className="flex-1 min-w-0">
-                                                <h4 className="font-semibold text-gray-800 text-base leading-5 group-hover:text-brand-primary transition line-clamp-2">
+                                            <div className="min-w-0">
+                                                <h4 className="line-clamp-2 text-[13px] font-bold leading-[1.35] text-[#263550] transition group-hover:text-brand-primary">
                                                     {item.title}
                                                 </h4>
-                                                <div className="mt-1.5 flex items-center gap-1.5 text-xs text-gray-500"><CalendarDays size={12} className="text-brand-primary" /> {item.published_at}</div>
+                                                <div className="mt-1.5 flex items-center gap-1.5 text-[10px] font-medium text-slate-500">
+                                                    <CalendarDays size={11} />
+                                                    {item.published_at}
+                                                </div>
                                             </div>
                                         </Link>
                                     ))}
@@ -258,11 +319,19 @@ export default function BlogContent({ blogDetails, allBlogs }) {
                         )}
 
                         {blog?.category?.name && (
-                            <div className="bg-white/80 backdrop-blur-sm rounded-3xl p-7 shadow-xl border border-white/50">
-                                <h3 className="text-xl font-bold text-gray-800 mb-6 flex items-center gap-3"><Tag size={20} className="text-brand-primary" /> Categories</h3>
-                                <div className="flex items-center justify-between p-3 rounded-xl border border-gray-100/50 hover:border-brand-primary/20 transition">
-                                    <span className="text-gray-700 font-medium flex items-center gap-3"><span className="w-2.5 h-2.5 rounded-full bg-brand-primary" />{blog.category.name}</span>
-                                    <span className="text-xs bg-brand-primary/10 text-brand-primary px-3 py-1 rounded-full font-semibold">{allBlogs?.filter(b => b.category?.name === blog.category.name).length || 1}</span>
+                            <div className="rounded-[18px] border border-[#edf0f5] bg-white p-5 shadow-[0_12px_35px_-26px_rgba(30,48,82,0.45)]">
+                                <h3 className="mb-4 flex items-center gap-2 text-[17px] font-bold text-[#263550]">
+                                    <Tag size={18} className="text-brand-primary" />
+                                    Categories
+                                </h3>
+                                <div className="flex items-center justify-between rounded-[10px] border border-[#edf0f5] px-3 py-3">
+                                    <span className="flex items-center gap-2 text-sm font-semibold text-[#4f5d74]">
+                                        <span className="h-2 w-2 rounded-full bg-brand-primary" />
+                                        {blog.category.name}
+                                    </span>
+                                    <span className="rounded-full bg-[#edf2fb] px-2.5 py-1 text-xs font-bold text-brand-primary">
+                                        {allBlogs?.filter((b) => b.category?.name === blog.category.name).length || 1}
+                                    </span>
                                 </div>
                             </div>
                         )}

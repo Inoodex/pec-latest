@@ -69,41 +69,51 @@ const InfoCard = ({ feature, index }) => {
 // --- APPLY NOW SECTION ---
 const ApplyNowSection = () => {
   return (
-    <section className="relative overflow-hidden bg-white py-12 sm:py-16 md:py-24 px-4">
-      <div className="absolute top-0 right-0 w-64 sm:w-96 h-64 sm:h-96 bg-brand-primary/5 rounded-full blur-3xl translate-x-1/3 -translate-y-1/3" />
-      <div className="absolute bottom-0 left-0 w-64 sm:w-96 h-64 sm:h-96 bg-brand-primary/5 rounded-full blur-3xl -translate-x-1/3 translate-y-1/3" />
-      
-      <div className="relative z-10 max-w-3xl mx-auto text-center">
+    <section className="relative overflow-hidden bg-background px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
+      <div className="absolute inset-0 opacity-[0.035]" style={{
+        backgroundImage: "radial-gradient(circle at 1px 1px, var(--brand-primary) 1px, transparent 0)",
+        backgroundSize: "24px 24px",
+      }} />
+
+      <div
+        className="relative mx-auto max-w-7xl overflow-hidden rounded-[28px] px-6 py-9 shadow-[0_24px_60px_-32px_rgba(21,38,74,0.45)] transition-colors duration-300 sm:px-10 sm:py-11 lg:px-14 lg:py-12"
+        style={{ backgroundImage: "linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-accent) 58%, var(--brand-primary) 100%)" }}
+      >
+        <div className="absolute -right-24 -top-32 h-72 w-72 rounded-full border-[44px] border-white/[0.035]" />
+        <div className="absolute -bottom-28 right-40 h-52 w-52 rounded-full bg-brand-muted/20 blur-2xl" />
+
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: 0.45 }}
+          className="relative z-10 grid items-center gap-8 lg:grid-cols-[1fr_auto]"
         >
-          <h2 className="text-xl sm:text-3xl md:text-5xl font-bold text-brand-primary mb-3 sm:mb-4">
-            Ready to Start Your{" "}
-            <span className="block sm:inline">Study Abroad Journey?</span>
-          </h2>
-          
-          <p className="text-slate-600 text-sm sm:text-base md:text-lg max-w-2xl mx-auto mb-6 sm:mb-10 leading-relaxed">
-            Take the first step towards your dream education. Our expert team is here to guide you through the entire process.
-          </p>
+          <div>
+            <div className="mb-4 flex items-center gap-3">
+              <span className="h-px w-9 bg-brand-muted" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-brand-soft-text">Your future starts here</span>
+            </div>
+            <h2 className="max-w-3xl text-3xl font-bold leading-[1.12] tracking-[-0.025em] text-white sm:text-4xl lg:text-[48px]">
+              Ready to Start Your Study Abroad Journey?
+            </h2>
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-brand-soft-text sm:text-base">
+              Take the first step toward your dream education. Our expert team is here to guide you through the entire process.
+            </p>
+          </div>
 
-          <motion.div
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            className="relative inline-block"
-          >
-            <div className="absolute -inset-1 rounded-full blur-xl opacity-70"
-              style={{background: 'linear-gradient(to right, var(--brand-primary), var(--brand-accent))'}}
-            />
+          <motion.div whileHover={{ y: -3 }} whileTap={{ scale: 0.98 }}>
             <Link
               href="/apply-now"
-              className="group relative inline-flex items-center gap-2.5 sm:gap-3 rounded-full border border-white/30 bg-gradient-to-r from-brand-primary to-brand-accent px-7 sm:px-10 md:px-12 py-3.5 sm:py-4 text-sm sm:text-base md:text-lg font-semibold text-white shadow-xl shadow-brand-primary/25 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-brand-primary/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-primary/25"
+              className="group inline-flex min-w-[220px] items-center justify-between gap-3 rounded-full border border-white/70 bg-gradient-to-r from-white via-white to-brand-secondary px-5 py-2.5 text-base font-bold text-brand-primary shadow-[0_16px_34px_-18px_rgba(0,0,0,0.65)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-18px_rgba(0,0,0,0.7)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/40"
             >
-              <Send className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:-rotate-12" />
-              Apply Now
-              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:translate-x-1" />
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-primary/10 transition-colors duration-300 group-hover:bg-brand-primary/15">
+                <Send className="h-4 w-4 transition-transform duration-300 group-hover:-rotate-12" />
+              </span>
+              <span className="flex-1 text-center">Apply Now</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-primary text-white transition-transform duration-300 group-hover:translate-x-0.5">
+                <ArrowRight className="h-4 w-4" />
+              </span>
             </Link>
           </motion.div>
         </motion.div>
@@ -168,7 +178,7 @@ export default function PromotionalSection({ pageNumber = 1 }) {
   }
 
   return (
-    <div className="overflow-x-hidden">
+    <div className="roboto-section overflow-x-hidden">
 
       {/* ── MOBILE LAYOUT: stacked (image → content) ── */}
       <section
