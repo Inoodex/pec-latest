@@ -1,11 +1,11 @@
-import Heading from "@/components/heading";
 import ContactForm from "@/sections/contact/contactForm";
+import ContactHero from "@/sections/contact/contactHero";
 
 const Contact = async () => {
   let siteData = null;
   try {
     const res = await fetch(
-      "https://apps.peceduglobal.com/api/public/site_info",
+      `${process.env.NEXT_PUBLIC_SITE_URL}/api/public/site_info`,
       {
         next: { revalidate: 3600 },
       },
@@ -42,14 +42,9 @@ const Contact = async () => {
 
   return (
     <div className="bg-gray-100 min-h-screen">
-      <div className="md:py-20 py-10 md:pt-40 pt-30 max-w-7xl mx-auto">
-        <Heading
-          title="Join the"
-          highlight="Conversation"
-          color={false}
-          paragraph="Feel free to send us a message anytime."
-        />
-        
+      <ContactHero />
+
+      <div className="py-10 md:py-20 max-w-7xl mx-auto">
         {/* Main Contact Section - Left: Office Address + Get in Touch, Right: Form */}
         <div className="flex items-center px-4">
           <div className="w-full bg-white p-6 md:p-10 rounded-3xl md:rounded-4xl flex flex-col lg:flex-row gap-8 lg:gap-12 items-stretch shadow-xl mx-auto border border-gray-100">

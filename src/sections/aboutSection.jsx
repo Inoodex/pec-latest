@@ -2,89 +2,121 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
-import Heading from "@/components/heading";
 
 const AboutSection = ({ aboutCompany }) => {
-    const { section_title, section_description } = aboutCompany.blocks[0];
-    const { element_title, element_body, link_url, image_paths } =
-        aboutCompany.blocks[0].elements[0];
+    const aboutBlock = aboutCompany?.blocks?.[0];
+    const aboutElement = aboutBlock?.elements?.[0];
+    const { section_title, section_description } = aboutBlock ?? {};
+    const { element_title, element_body } = aboutElement ?? {};
+    const imagePath =
+        aboutElement?.image_paths?.[0] || aboutBlock?.settings?.section_image;
+    const aboutImage = imagePath
+        ? /^https?:\/\//i.test(imagePath)
+            ? imagePath
+            : `${(process.env.NEXT_PUBLIC_SITE_URL || "https://apps.peceduglobal.com").replace(/\/+$/, "")}${
+                  imagePath.startsWith("/storage/")
+                      ? imagePath
+                      : `/storage/${imagePath.replace(/^\/+/, "")}`
+              }`
+        : "/images/about-section-illustration-caps-removed.png";
 
-    // const redirectUrl = "http://localhost:3000/about/about-us";
     return (
-        <section className="lg:py-20 py-10 bg-gray-100">
-            <Heading
-                title={aboutCompany.title}
-                color={false}
-                subtitle={section_title}
-                paragraph={section_description}
-            />
-            <section className="lg:mt-20 relative mt-10 px-4 max-w-full mx-auto bg-gray-100 text-brand-contrast transition-colors duration-200">
-                <section className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-10">
+        <section className="relative min-h-[390px] overflow-hidden bg-[#0e1e38] text-brand-contrast transition-colors duration-300">
+            <div className="relative mx-auto max-w-7xl px-5 py-10 md:px-8 md:py-12 lg:px-10">
+                <div className="grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16">
                     <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.15, delay: 0.15 }}
-                        className="lg:w-6/12 w-full"
+                        initial={{ opacity: 0, x: -28 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true, amount: 0.25 }}
+                        transition={{ duration: 0.5 }}
+                        className="relative"
                     >
-                        <span className="py-2 px-4 bg-brand-primary rounded-full text-lg text-brand-contrast font-semibold">
-                            FEATURE
-                        </span>
-                        <h1 className="text-3xl md:text-5xl font-bold tracking-tight mb-6 mt-6 text-brand-primary">
+                        {section_title && (
+                            <p className="mb-4 inline-flex rounded-full bg-white/10 px-4 py-2 text-[11px] font-bold uppercase tracking-[0.16em] text-white/80">
+                                {section_title}
+                            </p>
+                        )}
+
+                        <h1 className="max-w-2xl text-2xl font-bold leading-[1.25] tracking-tight text-white md:text-3xl lg:text-[30px]">
                             {element_title}
                         </h1>
+
+                        {section_description && (
+                            <p className="mt-4 max-w-xl text-sm font-semibold leading-6 text-white/95">
+                                {section_description.replace(/<[^>]*>/g, "")}
+                            </p>
+                        )}
+
                         <div
-                            className="mt-5 text-lg border-l-4 rounded-2xl border-gray-400 md:pl-8 pl-4 text-gray-500 md:w-120 prose max-w-none prose-p:my-0"
+                            className="mt-4 max-w-xl text-sm leading-6 text-white/85"
                             dangerouslySetInnerHTML={{
                                 __html: element_body,
                             }}
                         />
+
                         <Link
-                            // href={"https://peceduglobal.com/about/about-us"}
-                            href={link_url}
-                            className="underline mt-8 inline-flex text-gray-700 font-medium"
+                            href="/about/about-us"
+                            className="mt-6 inline-flex items-center justify-center rounded-md bg-brand-contrast px-7 py-3 text-sm font-bold text-brand-accent shadow-[0_16px_35px_-18px_rgba(0,0,0,0.45)] transition duration-300 hover:-translate-y-1 hover:bg-brand-secondary hover:text-brand-accent focus:outline-none focus:ring-4 focus:ring-brand-contrast/20"
                         >
                             Read about us
                         </Link>
-
-                        <div className="mb-20"></div>
                     </motion.div>
-                    <section className="lg:w-6/12 w-full">
+
+                    {/*
+                    <motion.div
+                        initial={{ opacity: 0, x: 28 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true, amount: 0.25 }}
+                        transition={{ duration: 0.5, delay: 0.08 }}
+                        className="relative mx-auto flex min-h-[260px] w-full max-w-[390px] items-end justify-center md:min-h-[270px]"
+                    >
+                        <div className="absolute inset-x-2 bottom-0 top-0 overflow-hidden rounded-[56px_56px_22px_22px] border-[8px] border-[#5a79b2]/40 bg-[#dcecff] shadow-[0_24px_60px_-30px_rgba(0,0,0,0.65)]">
+                            <Image
+                                src={primaryImage}
+                                alt={element_title || "About PEC EDU Global"}
+                                fill
+                                sizes="(max-width: 1024px) 90vw, 430px"
+                                className="object-cover"
+                            />
+                        </div>
+
                         <motion.div
-                            initial={{ opacity: 0, x: 20 }}
-                            whileInView={{ opacity: 1, x: 0 }}
-                            transition={{ duration: 0.15, delay: 0.15 }}
-                            className="relative h-full flex flex-col md:flex-row gap-4"
+                            initial={{ opacity: 0, scale: 0.85, y: 20 }}
+                            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.45, delay: 0.18 }}
+                            className="absolute bottom-[-28px] left-[-8px] h-[96px] w-[96px] overflow-hidden rounded-full border-[5px] border-white bg-white shadow-[0_18px_45px_-20px_rgba(0,0,0,0.55)] md:h-[112px] md:w-[112px]"
                         >
-                            <div className="lg:absolute top-0 left-0 lg:w-100 md:w-6/12 w-full lg:h-100">
-                                <Image
-                                    src={
-                                        image_paths?.[0]
-                                            ? `${process.env.NEXT_PUBLIC_SITE_URL}/storage/${image_paths[0]}`
-                                            : "/images/world.webp"
-                                    }
-                                    alt={"about Image"}
-                                    width={1000}
-                                    className="rounded-3xl w-full h-full object-cover"
-                                    height={500}
-                                />
-                            </div>
-                            <div className="lg:absolute bottom-0 right-0 lg:w-100 md:w-6/12 w-full lg:h-100">
-                                <Image
-                                    src={
-                                        image_paths?.[1]
-                                            ? `${process.env.NEXT_PUBLIC_SITE_URL}/storage/${image_paths[1]}`
-                                            : "/images/contact-image.webp"
-                                    }
-                                    alt={"about Image"}
-                                    width={1000}
-                                    className="rounded-3xl w-full h-full object-cover"
-                                    height={500}
-                                />
-                            </div>
+                            <Image
+                                src={secondaryImage}
+                                alt={element_title || "PEC EDU Global"}
+                                fill
+                                sizes="150px"
+                                className="object-cover"
+                            />
                         </motion.div>
-                    </section>
-                </section>
-            </section>
+                    </motion.div>
+                    */}
+                    <motion.div
+                        initial={{ opacity: 0, x: 28 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true, amount: 0.25 }}
+                        transition={{ duration: 0.5, delay: 0.08 }}
+                        className="relative mx-auto w-full max-w-[680px] lg:scale-125"
+                    >
+                        <div className="relative w-full">
+                            <Image
+                                src={aboutImage}
+                                alt="Students celebrating their study abroad success"
+                                width={1344}
+                                height={756}
+                                sizes="(max-width: 1024px) 90vw, 560px"
+                                className="block h-auto w-full object-contain"
+                            />
+                        </div>
+                    </motion.div>
+                </div>
+            </div>
         </section>
     );
 };

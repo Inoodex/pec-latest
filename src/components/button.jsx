@@ -10,7 +10,7 @@ export default function Button({ children, url }) {
                className="w-fit"
           >
                <Link
-                    className="bg-white text-xl hover:bg-brand-accent hover:text-brand-contrast duration-300 text-brand-primary block mt-5 font-medium px-8 py-4 rounded-full shadow-lg cursor-pointer"
+                    className="bg-white text-xl hover:bg-brand-accent hover:text-brand-contrast duration-300 text-brand-primary block mt-5 font-medium px-8 py-4 rounded-lg shadow-lg cursor-pointer"
                     href={`/${url}`}
                >
                     {children}

@@ -18,7 +18,22 @@ import { getPopularDestinations } from "@/apis/getPopularDestinations";
 import { redirect } from "next/navigation";
 import Cookies from "js-cookie";
 
-const Navbar = () => {
+const getCountryFlagUrl = (isoCode) => {
+    if (typeof isoCode !== "string") return "";
+
+    const code = isoCode.trim().toLowerCase();
+    const flagCode = code === "uk" ? "gb" : code;
+    if (!/^[a-z]{2}$/.test(flagCode)) return "";
+
+    return `https://flagcdn.com/w40/${flagCode}.png`;
+};
+
+const Navbar = ({
+    isLoginOpen,
+    setIsLoginOpen,
+    topbarLoginButtonRef,
+    mobileLoginButtonRef,
+}) => {
     const [popularDestination, setPopularDestination] = useState([]);
 
     useEffect(() => {
@@ -88,11 +103,11 @@ const Navbar = () => {
                     name: pd.name,
                     iso_code: pd.iso_code,
                     href: `/popular-destinations/${pd.id}`,
-                    src: `${process.env.NEXT_PUBLIC_SITE_URL}${pd.thumbnail}`,
                     id: pd.id,
                 })),
             ],
         },
+        { name: "Immigration", href: "#" },
         // {
         //   name: "Travel & Tours",
         //   href: "/travel-tours",
@@ -115,8 +130,6 @@ const Navbar = () => {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [activeDropdown, setActiveDropdown] = useState(null);
     const [mobileExpanded, setMobileExpanded] = useState(null);
-    const [isLoginOpen, setIsLoginOpen] = useState(false);
-    const loginButtonRef = useRef(null);
     const loginPanelRef = useRef(null);
 
     const [email, setEmail] = useState("");
@@ -199,12 +212,19 @@ const handleLogin = async (e) => {
 
     useEffect(() => {
         const handleOutsideClick = (event) => {
-            const isButtonClick = loginButtonRef.current?.contains(
+            const isTopbarButtonClick = topbarLoginButtonRef.current?.contains(
+                event.target,
+            );
+            const isMobileButtonClick = mobileLoginButtonRef.current?.contains(
                 event.target,
             );
             const isPanelClick = loginPanelRef.current?.contains(event.target);
 
-            if (loginButtonRef.current && !isButtonClick && !isPanelClick) {
+            if (
+                !isTopbarButtonClick &&
+                !isMobileButtonClick &&
+                !isPanelClick
+            ) {
                 setIsLoginOpen(false);
             }
         };
@@ -216,37 +236,43 @@ const handleLogin = async (e) => {
         return () => {
             document.removeEventListener("mousedown", handleOutsideClick);
         };
-    }, [isLoginOpen]);
+    }, [
+        isLoginOpen,
+        mobileLoginButtonRef,
+        setIsLoginOpen,
+        topbarLoginButtonRef,
+    ]);
 
     return (
-        <nav className=" w-full  text-4xl top-4 bg-(--nav-background) ">
-            <div className="backdrop-blur-xl transition-colors duration-200 px-2">
+        <nav className="w-full bg-white text-4xl shadow-[0_8px_24px_-18px_rgba(15,23,42,0.75)]">
+            <div className="backdrop-blur-xl px-3 transition-colors duration-200 sm:px-5">
                 <div className="container mx-auto relative">
-                    <div className="w-full flex items-center justify-between  py-3  ">
+                    <div className="w-full flex h-20 items-center justify-between">
                         <Link
                             href={"/"}
-                            className="flex items-center lg:h-15 h-12 w-25 lg:w-30 gap-2 bg-white rounded-lg"
+                            className="flex h-14 w-28 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white px-2 shadow-sm lg:h-16 lg:w-32"
                             onClick={closeMobileMenu}
                         >
                             <Image
                                 src={"/logo/logo.png"}
                                 alt="pec edu logo"
-                                height={90}
+                                height={70}
                                 width={200}
+                                className="h-11 w-auto object-contain lg:h-12"
                             />
                         </Link>
 
-                        <div className="hidden lg:flex items-center lg:gap-4 xl:gap-8">
+                        <div className="hidden lg:flex items-stretch lg:gap-2 xl:gap-4 lg:-translate-x-40 xl:-translate-x-48">
                             {navData.map((item, idx) => (
                                 <div
                                     key={idx}
-                                    className="relative group"
+                                    className="relative flex items-center"
                                     onMouseEnter={() => setActiveDropdown(idx)}
                                     onMouseLeave={() => setActiveDropdown(null)}
                                 >
                                     <Link
                                         href={item.href}
-                                        className="flex items-center gap-1 text-sm xl:text-lg font-normal text-(--nav-text) hover:text-brand-muted transition-all py-2"
+                                        className="group/nav relative flex h-20 items-center gap-1.5 px-2 text-[15px] font-normal text-[#283858] transition-colors duration-200 hover:text-[#283858] xl:px-3 xl:text-[16px]"
                                     >
                                         {item.name}
                                         {item.children && (
@@ -255,6 +281,7 @@ const handleLogin = async (e) => {
                                                 className={`transition-transform duration-300 ${activeDropdown === idx ? "rotate-180" : ""}`}
                                             />
                                         )}
+                                        <span className="absolute bottom-3 left-3 right-3 h-0.5 origin-left scale-x-0 rounded-full bg-brand-primary transition-transform duration-300 group-hover/nav:scale-x-100" />
                                     </Link>
 
                                     <AnimatePresence>
@@ -276,7 +303,7 @@ const handleLogin = async (e) => {
                                                         y: 10,
                                                         scale: 0.95,
                                                     }}
-                                                    className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-70 bg-white/95 backdrop-blur-2xl rounded-xl shadow-2xl border border-white/20 p-2"
+                                                    className="absolute top-full left-1/2 z-50 w-56 -translate-x-1/2 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-[0_20px_45px_-18px_rgba(15,23,42,0.45)] before:absolute before:-top-2 before:left-0 before:h-2 before:w-full before:content-['']"
                                                 >
                                                     {item?.children?.map(
                                                         (child, cIdx) => (
@@ -285,30 +312,23 @@ const handleLogin = async (e) => {
                                                                 href={
                                                                     child.href
                                                                 }
-                                                                className="block px-4 py-2 text-lg text-gray-700 hover:bg-brand-secondary hover:text-brand-primary rounded-lg transition-colors"
+                                                                className="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-[15px] font-normal text-slate-700 transition-colors hover:bg-brand-secondary hover:text-[#283858]"
                                                             >
-                                                                <div className="flex items-center gap-2">
-                                                                    {child.src && (
-                                                                        <div>
-                                                                            <Image
-                                                                                src={
-                                                                                    child?.src
-                                                                                }
-                                                                                className="h-10 w-10 rounded-lg object-cover"
-                                                                                width={
-                                                                                    1000
-                                                                                }
-                                                                                height={
-                                                                                    1000
-                                                                                }
-                                                                                alt={
-                                                                                    child.name
-                                                                                }
-                                                                            />
-                                                                        </div>
-                                                                    )}
+                                                                <span>
                                                                     {child.name}
-                                                                </div>
+                                                                </span>
+                                                                {child.iso_code && (
+                                                                    <Image
+                                                                        src={getCountryFlagUrl(
+                                                                            child.iso_code,
+                                                                        )}
+                                                                        alt={`${child.name} flag`}
+                                                                        width={40}
+                                                                        height={24}
+                                                                        unoptimized
+                                                                        className="h-6 w-10 object-contain"
+                                                                    />
+                                                                )}
                                                             </Link>
                                                         ),
                                                     )}
@@ -320,8 +340,8 @@ const handleLogin = async (e) => {
                         </div>
 
                         <div
-                            ref={loginButtonRef}
-                            className="relative flex items-center gap-2"
+                            ref={mobileLoginButtonRef}
+                            className="relative flex items-center gap-2 sm:hidden"
                         >
                           
                             <button
@@ -332,14 +352,14 @@ const handleLogin = async (e) => {
                                     setIsLoginOpen(!isLoginOpen);
                                     setIsMobileMenuOpen(false);
                                 }}
-                                className="p-1.5 bg-white/10 hover:bg-white/20 shadow-xl shadow-black/20 duration-300 hover:scale-105 cursor-pointer rounded-full"
+                                className="p-1.5 bg-brand-primary/10 hover:bg-brand-primary/20 shadow-xl shadow-black/10 duration-300 hover:scale-105 cursor-pointer rounded-full"
                             >
-                                <User size={22} stroke="#FFF" />
+                                <User size={22} className="text-[#283858]" />
                             </button>
                         </div>
 
                         <button
-                            className="lg:hidden text-white p-2"
+                            className="lg:hidden text-[#283858] p-2"
                             onClick={() => {
                                 setIsMobileMenuOpen(!isMobileMenuOpen);
                                 setIsLoginOpen(false);
@@ -508,13 +528,13 @@ const handleLogin = async (e) => {
                                 initial={{ opacity: 0, y: -20 }}
                                 animate={{ opacity: 1, y: 0 }}
                                 exit={{ opacity: 0, y: -20 }}
-                                className="absolute top-full left-0 bg-[var(--nav-background-solid)] right-0 mt-3 lg:hidden rounded-3xl border border-[var(--nav-border)] shadow-2xl overflow-hidden p-4"
+                                className="absolute left-3 right-3 top-full mt-3 max-h-[calc(100vh-120px)] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl lg:hidden"
                             >
-                                <div className="flex flex-col gap-2">
+                                <div className="flex flex-col">
                                     {navData.map((item, idx) => (
                                         <div
                                             key={idx}
-                                            className="border-b border-gray-100 last:border-0"
+                                            className="border-b border-slate-200 last:border-0"
                                         >
                                             {item.children ? (
                                                 <button
@@ -524,7 +544,7 @@ const handleLogin = async (e) => {
                                                             idx,
                                                         )
                                                     }
-                                                    className="w-full flex items-center justify-between py-3 px-2 text-base md:text-lg font-medium text-white"
+                                                    className="w-full flex items-center justify-between px-3 py-3.5 text-[15px] font-normal text-[#283858]"
                                                 >
                                                     {item.name}
                                                     <ChevronDown
@@ -536,7 +556,7 @@ const handleLogin = async (e) => {
                                                 <Link
                                                     href={item.href}
                                                     onClick={closeMobileMenu}
-                                                    className="w-full flex items-center justify-between py-3 px-2 text-base md:text-lg font-medium text-white"
+                                                    className="w-full flex items-center justify-between px-3 py-3.5 text-[15px] font-normal text-[#283858]"
                                                 >
                                                     {item.name}
                                                 </Link>
@@ -558,7 +578,7 @@ const handleLogin = async (e) => {
                                                                 height: 0,
                                                                 opacity: 0,
                                                             }}
-                                                            className="overflow-hidden bg-black/15 rounded-xl mb-2"
+                                                            className="mb-2 overflow-hidden rounded-xl bg-brand-secondary"
                                                         >
                                                             <div className="flex flex-col py-1.5 px-3 gap-2">
                                                                 {item.children.map(
@@ -576,11 +596,25 @@ const handleLogin = async (e) => {
                                                                             onClick={
                                                                                 closeMobileMenu
                                                                             }
-                                                                            className="text-white/80 text-sm md:text-base py-1.5"
+                                                                            className="flex items-center justify-between gap-3 rounded-lg px-3 py-2 text-sm font-normal text-slate-700 hover:bg-brand-secondary hover:text-[#283858]"
                                                                         >
-                                                                            {
-                                                                                child.name
-                                                                            }
+                                                                            <span>
+                                                                                {
+                                                                                    child.name
+                                                                                }
+                                                                            </span>
+                                                                            {child.iso_code && (
+                                                                                <Image
+                                                                                    src={getCountryFlagUrl(
+                                                                                        child.iso_code,
+                                                                                    )}
+                                                                                    alt={`${child.name} flag`}
+                                                                                    width={40}
+                                                                                    height={24}
+                                                                                    unoptimized
+                                                                                    className="h-6 w-10 object-contain"
+                                                                                />
+                                                                            )}
                                                                         </Link>
                                                                     ),
                                                                 )}
@@ -593,7 +627,7 @@ const handleLogin = async (e) => {
                                     <Link
                                         href={"/apply-now"}
                                         onClick={closeMobileMenu}
-                                        className="px-4 flex items-center gap-1 py-3 bg-black/10 text-white justify-center rounded-xl text-base md:text-lg font-medium"
+                                        className="px-4 flex items-center gap-1 py-3 bg-brand-primary text-white hover:bg-brand-accent justify-center rounded-xl text-base md:text-lg font-medium"
                                     >
                                         Apply Now
                                     </Link>

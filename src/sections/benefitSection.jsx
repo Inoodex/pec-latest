@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 import { motion } from "motion/react";
-import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import Heading from "@/components/heading";
@@ -94,63 +93,86 @@ const BenefitsSection = () => {
         return null;
     }
 
+    const getPlainText = (html) => {
+        if (!html) return "";
+        return html
+            .replace(/<[^>]*>/g, " ")
+            .replace(/[✔✅☑✓]\uFE0F?\s*/gu, ", ")
+            .replace(/:\s*,\s*/g, ": ")
+            .replace(/\|\s*,\s*/g, " | ")
+            .replace(/\s*\+\s*many more/gi, " and many more")
+            .replace(/\s*,\s*/g, ", ")
+            .replace(/\s+/g, " ")
+            .trim();
+    };
+
     return (
-        <section className="lg:py-20 py-10 px-4 bg-foreground text-brand-contrast overflow-hidden transition-colors duration-200">
-            <div className="max-w-7xl mx-auto">
+        <section className="roboto-section relative overflow-hidden bg-foreground px-4 py-12 text-brand-contrast lg:py-20">
+            <div className="pointer-events-none absolute left-[-80px] top-16 h-56 w-56 rounded-full bg-brand-primary/[0.04] blur-3xl" />
+            <div className="pointer-events-none absolute right-[-80px] bottom-16 h-56 w-56 rounded-full bg-brand-accent/[0.05] blur-3xl" />
+
+            <div className="relative mx-auto max-w-7xl">
                 <Heading
                     title="Explore Our Programs"
                     paragraph="Discover study abroad opportunities across multiple countries"
+                    color={true}
                 />
             </div>
-            <div className="grid grid-cols-1 max-w-7xl mt-10 mx-auto sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="relative mx-auto mt-12 grid max-w-7xl grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 {allPagesData.map((pageData, idx) => (
                     <motion.div
                         key={pageData.id || idx}
                         initial={{ opacity: 0, y: 30 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         transition={{
-                            duration: 0.2,
-                            delay: idx * 0.05,
+                            duration: 0.55,
+                            delay: idx * 0.08,
+                            ease: [0.22, 1, 0.36, 1],
                         }}
                         viewport={{ once: true }}
-                        className="relative rounded-3xl overflow-hidden group aspect-3/4 shadow-2xl"
+                        className="group relative z-0 mx-auto flex w-full max-w-[300px] flex-col overflow-hidden rounded-[10px] border border-gray-100 bg-white shadow-[0_18px_45px_-24px_rgba(15,53,103,0.55)] transition duration-500 hover:z-20 hover:-translate-y-2 hover:scale-[1.25] hover:shadow-[0_34px_80px_-34px_rgba(0,22,84,0.65)]"
                     >
-                        {/* Image */}
-                        {pageData.section_image ? (
-                            <Image
-                                src={pageData.section_image}
-                                alt={pageData.section_title || pageData.title}
-                                fill
-                                sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                                className="object-cover w-full h-full transition-transform duration-700 group-hover:scale-110"
-                            />
-                        ) : (
-                            <div className="w-full h-full bg-gradient-to-br from-orange-500/30 to-orange-600/10 flex items-center justify-center">
-                                <span className="text-6xl">🌍</span>
-                            </div>
-                        )}
+                        <div className="relative h-[190px] w-full overflow-hidden">
+                            {pageData.section_image ? (
+                                <Image
+                                    src={pageData.section_image}
+                                    alt={pageData.section_title || pageData.title}
+                                    fill
+                                    sizes="(max-width: 640px) 280px, (max-width: 1024px) 50vw, 280px"
+                                    className="object-cover transition-transform duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.035]"
+                                />
+                            ) : (
+                                <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-secondary to-brand-muted" />
+                            )}
+                        </div>
 
-                        {/* Overlay */}
-                        <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/20 to-transparent" />
-
-                        {/* Content */}
-                        <div className="absolute inset-0 flex flex-col justify-end p-5 pb-6 z-10">
-                            <div className="w-full h-full flex flex-col justify-end gap-3">
-                                {/* Title */}
-                                <h3 className="text-xl md:text-2xl font-bold text-white leading-snug line-clamp-2">
-                                    {pageData.section_title || pageData.title}
-                                </h3>
-                                {/* See More Button */}
-                                <div className="w-full mt-2">
-                                    <Link
-                                        href={`/promotional/${pageData.slug}`}
-                                        className="w-full py-3.5 px-6 bg-white/10 text-white rounded-2xl font-bold backdrop-blur-md border border-white/20 hover:bg-white/20 transition-all flex items-center justify-center gap-2"
-                                    >
-                                        See More
-                                        <ArrowRight size={18} />
-                                    </Link>
-                                </div>
+                        <div className="relative flex flex-1 flex-col px-5 pb-5 pt-12 text-center">
+                            <div className="absolute left-1/2 top-0 h-20 w-20 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full border-[5px] border-white bg-white shadow-[0_8px_22px_-12px_rgba(15,53,103,0.6)] transition-[transform,box-shadow] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-[58%] group-hover:shadow-[0_12px_28px_-14px_rgba(15,53,103,0.75)]">
+                                <Image
+                                    src="/logo/pecedu.webp"
+                                    alt="PEC EDU Global"
+                                    fill
+                                    sizes="80px"
+                                    className="object-contain p-2"
+                                />
                             </div>
+
+                            <h3 className="min-h-[28px] text-lg font-medium leading-6 tracking-[0.01em] text-[#10182b]">
+                                {pageData.section_title || pageData.title}
+                            </h3>
+
+                            {pageData.section_description && (
+                                <p className="mt-2 line-clamp-5 text-[13px] font-normal leading-5 text-gray-600">
+                                    {getPlainText(pageData.section_description)}
+                                </p>
+                            )}
+
+                            <Link
+                                href={`/promotional/${pageData.slug}`}
+                                className="mt-auto flex w-full items-center justify-center rounded-md border-2 border-brand-primary/90 bg-transparent py-3 text-sm font-medium text-[#10182b] transition-[background-color,color,border-color,box-shadow,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-brand-primary hover:text-white group-hover:border-brand-primary group-hover:bg-brand-primary group-hover:text-white group-hover:shadow-[0_12px_28px_-14px_rgba(37,99,235,0.75)]"
+                            >
+                                Explore
+                            </Link>
                         </div>
                     </motion.div>
                 ))}

@@ -169,9 +169,9 @@ const HeroAnimation = ({ hero_sliders }) => {
                     >
                         <button
                             onClick={() => setIsModalOpen(true)}
-                            className="bg-brand-primary text-white px-6 py-3 mt-5 lg:mt-0 rounded-full cursor-pointer hover:scale-105 duration-300 hover:bg-brand-accent hover:text-white"
+                            className="mt-5 lg:mt-0 min-w-52 rounded-lg border border-white/10 bg-brand-primary px-7 py-3.5 text-base font-semibold text-white shadow-[0_8px_20px_rgba(15,23,42,0.28)] cursor-pointer transition-all duration-300 hover:-translate-y-0.5 hover:bg-brand-accent hover:shadow-[0_12px_24px_rgba(15,23,42,0.32)]"
                         >
-                            {button_text || "Get Appointment"}
+                            {button_text || "Book Appointment Now"}
                         </button>
                     </motion.div>
                 </section>

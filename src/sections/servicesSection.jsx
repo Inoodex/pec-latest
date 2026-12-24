@@ -50,7 +50,7 @@ export default function ServicesSection({ services }) {
     return (
         <section
             id="services"
-            className="bg-gray-100 text-brand-contrast md:py-20 py-10 px-4 transition-colors duration-200"
+            className="bg-gray-100 px-4 py-10 font-sans text-brand-contrast transition-colors duration-200 md:py-20"
         >
             <div className="max-w-7xl mx-auto">
                 <Heading
@@ -81,7 +81,7 @@ function ServiceCard({ icon, element_title, element_body, image_paths }) {
 
     return (
         <div
-            className={`bg-gray-200 group border border-gray-300 hover:scale-103 rounded-2xl md:p-4 p-2 flex flex-col md:flex-row items-center gap-6 hover:shadow-md duration-300`}
+            className="group flex flex-col items-center gap-6 rounded-2xl border border-gray-200 bg-white p-2 duration-300 hover:scale-103 hover:shadow-md md:flex-row md:p-4"
         >
             <div className="overflow-hidden md:w-6/12 w-full h-70 rounded-xl">
                 <Image

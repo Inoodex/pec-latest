@@ -1,14 +1,16 @@
 import Footer from "@/components/footer";
 import "./globals.css";
 import Header from "@/components/header";
-import { Chivo } from "next/font/google";
+import { Roboto } from "next/font/google";
 import ThemeProvider from "@/components/themeProvider";
 import ToggleButton from "@/components/toggleButton";
 import LiveChat from "@/components/liveChat";
+import { GsapProvider } from "@/providers/GsapProvider";
+import { SmoothScrollProvider } from "@/providers/SmoothScrollProvider";
 
-const chivo = Chivo({
+const roboto = Roboto({
     subsets: ["latin"],
-    variable: "--font-chivo",
+    variable: "--font-roboto",
 });
 
 export const metadata = {
@@ -22,24 +24,28 @@ export default function RootLayout({ children }) {
         <html
             lang="en"
             suppressHydrationWarning
-            className={`${chivo.className} h-full antialiased`}
+            className={`${roboto.variable} h-full antialiased`}
         >
             <body
                 suppressHydrationWarning
-                className={`min-h-full flex flex-col ${chivo.variable}`}
+                className="min-h-full flex flex-col"
             >
                 <ThemeProvider>
-                    <ToggleButton />
-                    <div className="z-9999">
-                        <LiveChat />
-                    </div>
-                    <header className="sticky top-0 z-50">
-                        <Header />
-                    </header>
-                    <main>{children}</main>
-                    <footer>
-                        <Footer />
-                    </footer>
+                    <GsapProvider>
+                        <SmoothScrollProvider>
+                            <ToggleButton />
+                            <div className="z-9999">
+                                <LiveChat />
+                            </div>
+                            <header className="sticky top-0 z-50">
+                                <Header />
+                            </header>
+                            <main>{children}</main>
+                            <footer>
+                                <Footer />
+                            </footer>
+                        </SmoothScrollProvider>
+                    </GsapProvider>
                 </ThemeProvider>
             </body>
         </html>

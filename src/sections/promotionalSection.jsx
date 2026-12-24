@@ -69,11 +69,9 @@ const InfoCard = ({ feature, index }) => {
 // --- APPLY NOW SECTION ---
 const ApplyNowSection = () => {
   return (
-    <section className="relative overflow-hidden py-12 sm:py-16 md:py-24 px-4"
-      style={{background: 'linear-gradient(135deg, var(--brand-primary), var(--brand-accent))'}}
-    >
-      <div className="absolute top-0 right-0 w-64 sm:w-96 h-64 sm:h-96 bg-white/5 rounded-full blur-3xl translate-x-1/3 -translate-y-1/3" />
-      <div className="absolute bottom-0 left-0 w-64 sm:w-96 h-64 sm:h-96 bg-white/5 rounded-full blur-3xl -translate-x-1/3 translate-y-1/3" />
+    <section className="relative overflow-hidden bg-white py-12 sm:py-16 md:py-24 px-4">
+      <div className="absolute top-0 right-0 w-64 sm:w-96 h-64 sm:h-96 bg-brand-primary/5 rounded-full blur-3xl translate-x-1/3 -translate-y-1/3" />
+      <div className="absolute bottom-0 left-0 w-64 sm:w-96 h-64 sm:h-96 bg-brand-primary/5 rounded-full blur-3xl -translate-x-1/3 translate-y-1/3" />
       
       <div className="relative z-10 max-w-3xl mx-auto text-center">
         <motion.div
@@ -82,12 +80,12 @@ const ApplyNowSection = () => {
           viewport={{ once: true }}
           transition={{ duration: 0.2 }}
         >
-          <h2 className="text-xl sm:text-3xl md:text-5xl font-bold text-white mb-3 sm:mb-4">
+          <h2 className="text-xl sm:text-3xl md:text-5xl font-bold text-brand-primary mb-3 sm:mb-4">
             Ready to Start Your{" "}
             <span className="block sm:inline">Study Abroad Journey?</span>
           </h2>
           
-          <p className="text-white/60 text-sm sm:text-base md:text-lg max-w-2xl mx-auto mb-6 sm:mb-10 leading-relaxed">
+          <p className="text-slate-600 text-sm sm:text-base md:text-lg max-w-2xl mx-auto mb-6 sm:mb-10 leading-relaxed">
             Take the first step towards your dream education. Our expert team is here to guide you through the entire process.
           </p>
 
@@ -101,11 +99,11 @@ const ApplyNowSection = () => {
             />
             <Link
               href="/apply-now"
-              className="relative inline-flex items-center gap-2 sm:gap-3 bg-white text-brand-primary hover:bg-white/90 px-6 sm:px-10 md:px-14 py-3 sm:py-4 md:py-5 rounded-full text-sm sm:text-base md:text-lg font-semibold shadow-2xl transition-all duration-300"
+              className="group relative inline-flex items-center gap-2.5 sm:gap-3 rounded-full border border-white/30 bg-gradient-to-r from-brand-primary to-brand-accent px-7 sm:px-10 md:px-12 py-3.5 sm:py-4 text-sm sm:text-base md:text-lg font-semibold text-white shadow-xl shadow-brand-primary/25 transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-brand-primary/35 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-primary/25"
             >
-              <Send className="w-4 h-4 sm:w-5 sm:h-5" />
+              <Send className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:-rotate-12" />
               Apply Now
-              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5" />
+              <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 transition-transform duration-300 group-hover:translate-x-1" />
             </Link>
           </motion.div>
         </motion.div>

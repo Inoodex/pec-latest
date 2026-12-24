@@ -18,7 +18,9 @@
 // };
 
 const getBaseUrl = () => {
-    return `https://apps.peceduglobal.com/api/public`;
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/+$/, "");
+    const basePath = process.env.NEXT_PUBLIC_BASE_URL || "/api/public";
+    return `${siteUrl}${basePath}`;
 };
 
 export const postInqueriesData = async (url = "", data) => {
@@ -26,14 +28,16 @@ export const postInqueriesData = async (url = "", data) => {
         url === "contact"
             ? `${getBaseUrl()}/contact`
             : `${getBaseUrl()}/${url}`;
+    const isFormData =
+        typeof FormData !== "undefined" && data instanceof FormData;
     try {
         const response = await fetch(api_url, {
             method: "POST",
             headers: {
-                "Content-Type": "application/json",
                 Accept: "application/json",
+                ...(isFormData ? {} : { "Content-Type": "application/json" }),
             },
-            body: JSON.stringify(data),
+            body: isFormData ? data : JSON.stringify(data),
         });
 
         const text = await response.text();

@@ -3,7 +3,7 @@ import Heading from "./heading";
 
 const aboutImage = "/images/about-image.png";
 
-const OverviewSummary = ({ overviewSummary }) => {
+const OverviewSummary = ({ overviewSummary, imageOverride }) => {
     if (!overviewSummary) {
         return null;
     }
@@ -16,33 +16,50 @@ const OverviewSummary = ({ overviewSummary }) => {
 
     // fallback image path
     const sectionImage =
-        settings?.section_image || settings?.image || aboutImage;
+        imageOverride || settings?.section_image || settings?.image || aboutImage;
 
     return (
-        <section className="w-full flex items-start justify-center bg-gray-100 py-10 md:py-20 px-4 sm:px-6 lg:px-8">
-            <div className="w-full max-w-7xl">
-                <Heading color={false} title={section_title} />
+        <section className="w-full bg-white px-4 py-12 sm:px-6 md:py-16 lg:px-8">
+            <div
+                className={`mx-auto grid w-full max-w-6xl items-center gap-8 md:grid-cols-2 ${
+                    imageOverride ? "md:gap-28" : "md:gap-12"
+                }`}
+            >
+                <div
+                    className={`relative mx-auto flex min-h-72 w-full max-w-xl items-center justify-center sm:min-h-80 ${
+                        imageOverride ? "md:min-h-[420px]" : ""
+                    } ${
+                        imageOverride ? "overflow-visible" : "overflow-hidden"
+                    }`}
+                >
+                    <Image
+                        src={sectionImage}
+                        className={`object-contain ${
+                            imageOverride ? "md:scale-110" : ""
+                        }`}
+                        alt={section_title || "Overview Section Image"}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 50vw"
+                        priority
+                    />
+                </div>
 
-                <div className="flex flex-col md:flex-row items-center gap-6 md:gap-8 mt-8">
+                <div className="w-full">
+                    <Heading
+                        color={false}
+                        title={section_title}
+                        titleClassName="!mx-0 !my-0 !w-full !text-left !text-3xl !leading-[1.2] md:!text-4xl"
+                    />
                     <div
-                        className="text-gray-700 md:w-7/12 w-full text-lg leading-relaxed
-                                   [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_ul]:my-4
-                                   [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-2 [&_ol]:my-4
+                        className="mt-5 max-w-xl text-base leading-7 text-gray-600
+                                   [&_p]:mb-3 [&_p:last-child]:mb-0
+                                   [&_ul]:my-4 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6
+                                   [&_ol]:my-4 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-6
                                    [&_li]:text-gray-600 [&_strong]:text-slate-900"
                         dangerouslySetInnerHTML={{
                             __html: section_description,
                         }}
                     />
-                    <div className="md:w-5/12 w-full overflow-hidden">
-                        <Image
-                            src={sectionImage}
-                            className="rounded-2xl object-cover w-full h-auto shadow-sm"
-                            alt={section_title || "Overview Section Image"}
-                            height={600}
-                            width={600}
-                            priority
-                        />
-                    </div>
                 </div>
             </div>
         </section>

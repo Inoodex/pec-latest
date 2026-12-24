@@ -10,8 +10,6 @@ import { useState } from "react";
 //     useMotionValue,
 //     useTransform,
 // } from "motion/react";
-import Heading from "@/components/heading";
-import ConsultBookingModal from "@/components/consultBookingModal";
 import CeoBookingModal from "@/components/ceoBookingModal";
 
 const TeamSection = ({ officials }) => {
@@ -58,8 +56,6 @@ const TeamSection = ({ officials }) => {
   //     }
   // };
 
-  console.log(officials);
-
   return (
     <section className="bg-foreground w-full">
       {/* Message of CEO Section */}
@@ -70,7 +66,7 @@ const TeamSection = ({ officials }) => {
       {/* Content - Left Side */}
       <div className="space-y-5 lg:pr-4">
         <div className="inline-block">
-          <span className="text-brand-primary text-sm font-semibold uppercase tracking-widest bg-white/10 px-4 py-1 rounded-full">
+          <span className="rounded-full border border-white/80 bg-white px-4 py-2 text-xs font-bold uppercase tracking-[0.18em] text-[#14532d] shadow-sm sm:text-sm">
             Leadership
           </span>
         </div>
@@ -126,13 +122,13 @@ const TeamSection = ({ officials }) => {
       <div className="flex justify-center lg:justify-end">
         <div className="relative group">
           <div className="absolute -inset-1 bg-gradient-to-r from-brand-primary to-emerald-500 rounded-2xl blur-xl opacity-50 group-hover:opacity-75 transition duration-500"></div>
-          <img
+          <Image
             src="/images/ceo.webp"
             alt="CEO"
-            width={660}
-            height={460}
-            className="relative rounded-2xl shadow-2xl object-cover border-4 border-white/20 transition-transform duration-500 group-hover:scale-[1.03]"
-            style={{ width: '520px', height: '560px' }}
+            width={520}
+            height={560}
+            sizes="(max-width: 1024px) 90vw, 520px"
+            className="relative h-[420px] w-[300px] md:h-[560px] md:w-[520px] rounded-2xl shadow-2xl object-cover border-4 border-white/20 transition-transform duration-500 group-hover:scale-[1.03]"
           />
         </div>
       </div>
@@ -141,12 +137,20 @@ const TeamSection = ({ officials }) => {
   </div>
 </section>
       {/* Our Team Section  */}
-      <section className="w-full mx-auto md:py-20 py-10 overflow-hidden relative">
-        <Heading
-          subtitle="Officials"
-          title="Our Team"
-          paragraph="At PECEDU GLOBAL, our success is driven by a team of dedicated professionals with a shared commitment to student achievement and service excellence."
-        />
+      <section className="w-full mx-auto md:py-20 py-10 overflow-hidden relative bg-brand-secondary/35">
+        <div className="mx-auto max-w-7xl px-4 text-center">
+          <p className="mx-auto w-fit rounded-full bg-brand-primary px-4 py-2 text-sm font-bold uppercase tracking-[0.18em] text-brand-contrast">
+            Officials
+          </p>
+          <h2 className="mx-auto my-5 max-w-3xl !text-4xl font-bold leading-tight text-[#000c2e] md:!text-5xl md:leading-[1.15]">
+            Our Team
+          </h2>
+          <p className="mx-auto max-w-3xl px-2 text-base font-medium leading-7 text-white md:text-lg">
+            At PECEDU GLOBAL, our success is driven by a team of dedicated
+            professionals with a shared commitment to student achievement and
+            service excellence.
+          </p>
+        </div>
         {/* officials section old */}
         {/* <div
                     className="hidden lg:block w-full relative mt-10"
@@ -222,79 +226,12 @@ const TeamSection = ({ officials }) => {
 
         {/* officials section new */}
         <div className="max-w-7xl mx-auto mt-10 px-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {officials.map((official) => (
-              <section
-                key={official.id}
-                className="group relative h-105 rounded-3xl overflow-hidden shadow-xl"
-              >
-                <Image
-                  src={official?.photo || "/images/classroom.webp"}
-                  fill
-                  className="object-cover transition-transform duration-700 group-hover:scale-110"
-                  alt={official.name || "official photo"}
-                />
-
-                <div className="absolute inset-0 bg-black/30 group-hover:bg-black/20 transition-all duration-500" />
-                <div
-                  className="
-                                            absolute bottom-0 left-0 right-0
-                                            p-6
-
-                                            bg-slate-950/70
-                                            backdrop-blur-sm
-
-
-                                            h-27.5
-                                            group-hover:h-50
-
-                                            transition-all duration-500
-
-                                            group-hover:bg-linear-to-t
-                                            group-hover:from-[#0A2647]/95
-                                            group-hover:via-[#144272]/85
-                                            group-hover:to-[#205295]/40
-
-                                            overflow-hidden
-                                            "
-                >
-                  <h3
-                    className="
-                                        text-2xl font-bold text-white
-                                        group-hover:text-white
-                                        drop-shadow-md
-                                    "
-                  >
-                    {official.name}
-                  </h3>
-
-                  <p
-                    className="
-                                            mt-1 
-                                            text-cyan-100
-                                            font-medium
-                                            "
-                  >
-                    {official.designation}
-                  </p>
-
-                  <div
-                    className="
-                                                mt-4
-                                                opacity-0
-                                                translate-y-2
-
-                                                group-hover:opacity-100
-                                                group-hover:translate-y-0
-                                                transition-all duration-500 
-                                                "
-                  >
-                    <p className="text-slate-100 text-sm leading-relaxed max-h-24 overflow-y-auto pr-2">
-                      {official.content}
-                    </p>
-                  </div>
-                </div>
-              </section>
+          <div className="mx-auto grid w-full max-w-[1104px] grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {(Array.isArray(officials) ? officials : []).map((official) => (
+              <TeamMemberCard
+                key={official.id ?? official.name}
+                official={official}
+              />
             ))}
           </div>
         </div>
@@ -347,5 +284,65 @@ const TeamSection = ({ officials }) => {
     </section>
   );
 };
+
+function TeamMemberCard({ official }) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const description =
+    official.content ||
+    "Dedicated to providing reliable guidance and professional support.";
+
+  return (
+    <article className="group mx-auto flex w-full max-w-[360px] flex-col overflow-hidden rounded-[10px] bg-white shadow-[0_28px_70px_-34px_rgba(0,22,84,0.55)] transition duration-500 hover:-translate-y-2 hover:shadow-[0_34px_80px_-34px_rgba(0,22,84,0.65)] md:hover:z-20 md:hover:scale-[1.12]">
+      <div
+        className="relative min-h-[240px] bg-brand-primary px-5 pb-8 pt-7 text-white"
+        style={{
+          clipPath: "polygon(0 0, 100% 0, 100% 78%, 0 100%)",
+        }}
+      >
+        <div className="relative z-10 max-w-[56%]">
+          <h3 className="!text-[24px] font-bold leading-8 text-white">
+            {official.name || "Team Member"}
+          </h3>
+          <p className="mt-3 text-sm font-medium leading-5 text-white/90">
+            {official.designation || "Official"}
+          </p>
+        </div>
+
+        <div className="absolute bottom-6 right-5 h-[132px] w-[132px] overflow-hidden rounded-full border-4 border-brand-accent/70 bg-white/10 shadow-lg">
+          <Image
+            src={official.photo || "/images/classroom.webp"}
+            alt={official.name || "Team member"}
+            fill
+            sizes="132px"
+            className="object-cover"
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col px-6 pb-6">
+        <div className="pt-7">
+          <p
+            className={`whitespace-pre-line leading-7 text-[#535968] ${
+              isExpanded ? "" : "line-clamp-4"
+            }`}
+          >
+            {description}
+          </p>
+        </div>
+
+        <div className="mt-auto pt-6">
+          <button
+            type="button"
+            aria-expanded={isExpanded}
+            onClick={() => setIsExpanded((expanded) => !expanded)}
+            className="w-full rounded-md border border-brand-primary px-5 py-3 font-semibold text-brand-primary transition hover:bg-brand-primary hover:text-white focus:outline-none focus:ring-4 focus:ring-brand-primary/20"
+          >
+            {isExpanded ? "Read Less" : "Read More"}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 export default TeamSection;

@@ -6,7 +6,7 @@ import React from "react";
 import { cardVariants, containerVariants } from "@/animation/animation";
 
 export default function AboutHero({ heroData }) {
-    const { section_title, settings, elements } = heroData[0];
+    const { section_title, elements } = heroData[0];
     const { element_title, element_body, link_url } = elements[0];
     return (
         <div>
@@ -63,14 +63,24 @@ export default function AboutHero({ heroData }) {
                         transition={{
                             duration: 0.5,
                         }}
-                        className="lg:w-5/12 overflow-hidden rounded-3xl h-150 border-3 border-brand-accent "
+                        className="flex justify-center lg:w-5/12 lg:scale-150"
                     >
+                        {/*
                         <Image
                             src={settings.section_image}
                             alt="about company"
                             className="h-full object-cover"
                             height={1000}
                             width={1000}
+                        />
+                        */}
+                        <Image
+                            src="/images/about-hero-study-abroad.png"
+                            alt="Student celebrating an opportunity to study abroad"
+                            className="h-auto w-full max-w-[640px] object-contain"
+                            height={360}
+                            width={640}
+                            sizes="(max-width: 1024px) 100vw, 42vw"
                         />
                     </motion.div>
                 </section>
